@@ -198,6 +198,7 @@ def main():
     parser.add_argument("--use_class_weights", action="store_true")
     parser.add_argument("--max_len", type=int, default=128)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--use_bf16", action="store_true")
 
     # [확장 훅] 0.0이면 순수 베이스라인, >0.0이면 Dual-pass JS-Divergence Consistency Loss 활성화
     parser.add_argument("--lambda_cons", type=float, default=0.0)
@@ -206,7 +207,7 @@ def main():
     seed_everything(args.seed)
     os.makedirs(args.out_dir, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    use_bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+    use_bf16 = args.use_bf16 and torch.cuda.is_available() and torch.cuda.is_bf16_supported()
     perm_tensor = torch.tensor(PERM_IDX, device=device)
 
     df_all = pd.read_csv(args.split_csv)
