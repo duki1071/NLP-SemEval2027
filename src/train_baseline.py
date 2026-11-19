@@ -223,7 +223,7 @@ def main():
     val_loader = DataLoader(DiCoPairDataset(df_val, tokenizer, args.max_len, is_train=False), batch_size=args.batch_size * 2, shuffle=False, collate_fn=collate_fn)
     dev_loader = DataLoader(DiCoPairDataset(df_dev, tokenizer, args.max_len, is_train=False), batch_size=args.batch_size * 2, shuffle=False, collate_fn=collate_fn)
 
-    model = AutoModelForSequenceClassification.from_pretrained(args.model_name, num_labels=len(LABELS)).to(device)
+    model = AutoModelForSequenceClassification.from_pretrained(args.model_name, num_labels=len(LABELS)).float().to(device)
 
     # 클래스 불균형(NEGATIVE_OTHER 소수 클래스) 대응 옵션
     class_weights = None
@@ -241,7 +241,7 @@ def main():
     best_ckpt = os.path.join(args.out_dir, "best_model.pt")
     history = []
 
-    print(f"학습 시작 | Model: {args.model_name} | Fold: {args.val_fold} | lambda_cons: {args.lambda_cons} | bf16: {use_bf16}")
+    print(f"학습 시작 | Model: {args.model_name} | Fold: {args.val_fold} | lambda_cons: {args.lambda_cons} | bf16: {use_bf16} | dtype: {next(model.parameters()).dtype}")
 
     for epoch in range(1, args.epochs + 1):
         model.train()
