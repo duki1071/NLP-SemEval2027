@@ -1,0 +1,8 @@
+torch
+transformers
+accelerate
+scikit-learn
+sentencepiece
+protobuf
+pandas
+numpy

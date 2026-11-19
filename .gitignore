@@ -1,0 +1,11 @@
+# Official SemEval-2027 Task 2 repository
+SemEval-2027-Task-2-DiCo-NLI/
+
+# Experiment outputs and model checkpoints
+outputs/
+*.pt
+*.bin
+
+# Python & Jupyter caches
+__pycache__/
+.ipynb_checkpoints/
