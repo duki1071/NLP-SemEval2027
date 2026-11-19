@@ -6,6 +6,7 @@ from sklearn.model_selection import StratifiedGroupKFold
 
 def find_text_cols(df: pd.DataFrame):
     candidates = [
+        ("text1", "text2"),
         ("premise", "hypothesis"),
         ("phrase1", "phrase2"),
         ("text_a", "text_b"),

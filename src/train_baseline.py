@@ -34,6 +34,7 @@ def seed_everything(seed: int):
 
 def find_text_cols(df: pd.DataFrame):
     for c1, c2 in [
+        ("text1", "text2"),
         ("premise", "hypothesis"),
         ("phrase1", "phrase2"),
         ("text_a", "text_b"),
