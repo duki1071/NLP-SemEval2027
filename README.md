@@ -7,14 +7,31 @@ SemEval-2027 Task 2 (DiCo-NLI, Track 1) 베이스라인 학습·추론·공식 �
 ```text
 NLP-SemEval2027/
 ├── SemEval-2027-Task-2-DiCo-NLI/   # 공식 레포 (git clone, .gitignore 처리)
+├── notebooks/
+│   └── run_baseline_colab.ipynb    # Google Colab 학습·평가 및 결과 내보내기 노트북
 ├── src/
 │   ├── prepare_splits.py           # 1) Pair-grouped 5-Fold 분할 생성기
 │   └── train_baseline.py           # 2) 모듈형 학습/추론/공식평가 통합 엔진
-├── splits/                         # 팀원 공유용 고정 분할 CSV 생성 위치
+├── splits/
+│   └── track1_train_5fold.csv      # 팀원 공유용 고정 5-Fold 분할 CSV
+├── results/
+│   ├── baseline_deberta_base_f0_probs.csv   # 1차 Baseline (Fold 0) Dev 예측 확률
+│   └── cons_js05_deberta_base_f0_probs.csv  # 1차 JS-Consistency (λ=0.5, Fold 0) Dev 예측 확률
 ├── outputs/                        # 모델별 예측/확률/공식스코어 저장 위치 (.gitignore 처리)
 ├── requirements.txt
 └── README.md
 ```
+
+## 1차 공식 Dev 벤치마크 요약
+
+`microsoft/deberta-v3-base` (Fold 0, 6 epochs, `batch_size=16`, `lr=2e-5`, `--use_class_weights`) 기준 공식 스코어러 채점 결과입니다.
+
+| 실험 설정 | 추론 방식 | Weighted F1 | SoftCons | HardCons |
+| :--- | :--- | :---: | :---: | :---: |
+| Baseline (`lambda_cons=0.0`) | Standard (`dev_pred_std`) | 0.8103 | 0.8520 | 0.7978 |
+| Baseline (`lambda_cons=0.0`) | Symmetric TTA (`dev_pred_sym`) | 0.8072 | 0.9097 | 0.8267 |
+| JS-Consistency (`lambda_cons=0.5`) | Standard (`dev_pred_std`) | 0.8173 | 0.8773 | 0.8087 |
+| **JS-Consistency (`lambda_cons=0.5`)** | **Symmetric TTA (`dev_pred_sym`)** | **0.8197** | **0.9097** | **0.8267** |
 
 ## Google Colab 실행 방법
 
