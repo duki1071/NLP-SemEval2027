@@ -1,0 +1,5 @@
+split,n,n_paired_items,n_pairs,n_unpaired,paired_and_NEG,unpaired_and_nonNEG,exceptions,rev_id_twin_missing,gold_sigma_violations,paired_iff_nonNEG
+train_all,3042,2564,1282,478,0,0,0,0,0,True
+train_f1-4,2434,2052,1026,382,0,0,0,0,0,True
+val_f0,608,512,256,96,0,0,0,0,0,True
+dev,660,554,277,106,0,0,0,0,0,True
