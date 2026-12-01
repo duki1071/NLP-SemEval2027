@@ -9,20 +9,14 @@ import pandas as pd
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from sklearn.metrics import f1_score
 from torch.utils.data import DataLoader, Dataset
 from transformers import AutoModelForSequenceClassification, AutoTokenizer, get_cosine_schedule_with_warmup
 
-LABELS = [
-    "EQUIVALENCE",
-    "FORWARD_ENTAILMENT",
-    "BACKWARD_ENTAILMENT",
-    "NEGATIVE_OTHER",
-]
-LABEL2ID = {l: i for i, l in enumerate(LABELS)}
-ID2LABEL = {i: l for i, l in enumerate(LABELS)}
-# 역방향 레이블 변환 매핑: EQ->EQ(0), FWD->BWD(2), BWD->FWD(1), NEG->NEG(3)
-PERM_IDX = [0, 2, 1, 3]
+# 레이블/역방향 매핑(PERM_IDX)과 공식 스코어러와 동일한 지표는 src/metrics.py 한 곳에서 정의
+try:  # `python -m src.train_baseline`, pytest
+    from src.metrics import ID2LABEL, LABEL2ID, LABELS, PERM_IDX, dico_metrics
+except ModuleNotFoundError:  # `python src/train_baseline.py`
+    from metrics import ID2LABEL, LABEL2ID, LABELS, PERM_IDX, dico_metrics
 
 
 def seed_everything(seed: int):
@@ -88,45 +82,12 @@ def make_collate_fn(tokenizer, max_len: int):
 
 
 def compute_local_dico_metrics(df_ref: pd.DataFrame, pred_map: dict):
-    """Epoch별 체크포인트 선택을 위한 Weighted F1, SoftCons, HardCons 로컬 계산"""
-    y_true = [LABEL2ID[l] for l in df_ref["label"]]
-    y_pred = [LABEL2ID[pred_map[str(iid)]] for iid in df_ref["instance_id"]]
-    weighted_f1 = f1_score(y_true, y_pred, average="weighted")
+    """Epoch별 체크포인트 선택용 지표 (하위 호환 래퍼).
 
-    soft_hits, hard_hits, total_pairs = 0, 0, 0
-    seen = set()
-    ref_lookup = {
-        str(r["instance_id"]): (str(r["label"]), "" if pd.isna(r["reverse_pair_id"]) else str(r["reverse_pair_id"]).strip())
-        for _, r in df_ref.iterrows()
-    }
-    for iid, (gold_fwd, rid) in ref_lookup.items():
-        if not rid or rid not in ref_lookup:
-            continue
-        pair_key = tuple(sorted([iid, rid]))
-        if pair_key in seen:
-            continue
-        seen.add(pair_key)
-        total_pairs += 1
-
-        gold_bwd = ref_lookup[rid][0]
-        p_fwd = LABEL2ID[pred_map[iid]]
-        p_bwd = LABEL2ID[pred_map[rid]]
-
-        # SoftCons: 정방향 예측을 반전시켰을 때 역방향 예측과 일치하는지
-        if PERM_IDX[p_fwd] == p_bwd:
-            soft_hits += 1
-        # HardCons: 정방향/역방향 모두 정답인지
-        if pred_map[iid] == gold_fwd and pred_map[rid] == gold_bwd:
-            hard_hits += 1
-
-    soft_cons = soft_hits / total_pairs if total_pairs > 0 else 0.0
-    hard_cons = hard_hits / total_pairs if total_pairs > 0 else 0.0
-    return {
-        "weighted_f1": weighted_f1,
-        "soft_cons": soft_cons,
-        "hard_cons": hard_cons,
-        "composite": 0.5 * (weighted_f1 + hard_cons),
-    }
+    실제 계산은 공식 스코어러와 동일한 `src/metrics.py::dico_metrics`가 수행한다.
+    (SoftCons: 역방향 쌍에서 NEGATIVE_OTHER 예측은 NEG-NEG 포함 불일치로 처리)
+    """
+    return dico_metrics(df_ref, pred_map)
 
 
 @torch.no_grad()
