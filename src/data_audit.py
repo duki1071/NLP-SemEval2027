@@ -168,6 +168,9 @@ def lexical_by_label(items: pd.DataFrame) -> pd.DataFrame:
                 "len2_mean": sub["len2"].mean(),
                 "len2_sd": sub["len2"].std(),
                 "len2_median": sub["len2"].median(),
+                "len_diff_mean": sub["len_diff"].mean(),
+                "len_diff_sd": sub["len_diff"].std(),
+                "len_diff_median": sub["len_diff"].median(),
                 "jaccard_mean": sub["jaccard"].mean(),
                 "jaccard_median": sub["jaccard"].median(),
                 "pct_t2_in_t1": 100 * sub["t2_in_t1"].mean(),
@@ -277,21 +280,39 @@ def plot_label_distribution(lc: pd.DataFrame, out: Path) -> None:
     save_fig(fig, out / "fig_label_distribution")
 
 
-def plot_token_length(items: pd.DataFrame, out: Path) -> None:
-    """Box plots (5-95% whiskers, o = mean) of text1/text2 token length per label."""
-    fig, axes = plt.subplots(len(FIG_SPLITS), 2, figsize=(6.0, 4.2), sharey=True)
-    for r, key in enumerate(FIG_SPLITS):
-        for c, col in enumerate(["len1", "len2"]):
-            ax = axes[r, c]
-            sub = items[items["split"] == key]
-            _label_boxplot(ax, [sub.loc[sub["label"] == l, col] for l in LABELS], range(4),
-                           [LABEL_COLORS[l] for l in LABELS])
-            ax.set_xticks(range(4), [LABEL_SHORT[l] for l in LABELS])
-            ax.set_title(f"{SPLIT_NAMES[key]}: {'text1' if col == 'len1' else 'text2'}")
-            if c == 0:
-                ax.set_ylabel("tokens")
-    fig.tight_layout()
-    save_fig(fig, out / "fig_token_length")
+def plot_len_diff(items: pd.DataFrame, out: Path) -> None:
+    """One panel: mean +/- 1 SD of len(text1) - len(text2) (tokens) per label.
+
+    Train (all folds) = filled circle, dev = hollow square, side by side per label.
+    Mean +/- SD instead of a box plot: the differences are small integers, so quartiles
+    coincide (e.g. train FWD has Q1 = Q3 = 1) and boxes collapse to lines.
+    """
+    fig, ax = plt.subplots(figsize=(6.0, 2.6))
+    ax.axhline(0, color=TEXT_SECONDARY, linewidth=0.6, zorder=0)
+    style = {
+        FIG_SPLITS[0]: {"dx": -0.12, "marker": "o", "hollow": False},
+        FIG_SPLITS[1]: {"dx": 0.12, "marker": "s", "hollow": True},
+    }
+    for key in FIG_SPLITS:
+        sub = items[items["split"] == key]
+        st = style[key]
+        for i, lab in enumerate(LABELS):
+            d = sub.loc[sub["label"] == lab, "len_diff"]
+            c = LABEL_COLORS[lab]
+            ax.errorbar(i + st["dx"], d.mean(), yerr=d.std(), fmt=st["marker"], markersize=7,
+                        color=c, ecolor=c, elinewidth=1.5, capsize=3, capthick=1.5,
+                        markerfacecolor="white" if st["hollow"] else c, markeredgewidth=1.5)
+    ax.set_xticks(range(len(LABELS)), [LABEL_SHORT[l] for l in LABELS])
+    ax.set_xlim(-0.5, len(LABELS) - 0.5)
+    ax.set_ylabel("len(text1) − len(text2)\n(tokens, mean ± 1 SD)")
+    legend_handles = [
+        plt.Line2D([], [], linestyle="none", marker=style[k]["marker"], markersize=7, color="#666666",
+                   markerfacecolor="white" if style[k]["hollow"] else "#666666", markeredgewidth=1.5,
+                   label=SPLIT_NAMES[k])
+        for k in FIG_SPLITS
+    ]
+    ax.legend(handles=legend_handles, ncol=2, loc="upper center", bbox_to_anchor=(0.5, 1.15))
+    save_fig(fig, out / "fig_len_diff")
 
 
 def plot_jaccard(items: pd.DataFrame, out: Path) -> None:
@@ -355,7 +376,7 @@ def write_summary(lc, pc, chk, lex, out: Path) -> None:
          "## Paired / unpaired items per label", "",
          md_table(pc), "",
          "## Token length and lexical overlap per label (mean; % of items)", ""]
-    cols = ["split", "label", "n", "len1_mean", "len2_mean", "jaccard_mean", "pct_t2_in_t1",
+    cols = ["split", "label", "n", "len1_mean", "len2_mean", "len_diff_mean", "jaccard_mean", "pct_t2_in_t1",
             "pct_t1_in_t2", "pct_same_set"]
     L += [md_table(lex[cols].round(2)), "",
           "## Definitions", "",
@@ -364,7 +385,8 @@ def write_summary(lc, pc, chk, lex, out: Path) -> None:
           "- paired = the item's reverse_pair_id twin is present in the same split.",
           "- Tokens: lowercase, regex `\\w+` (punctuation dropped). Jaccard and subset flags use token sets; "
           "equal sets count as subsets in both directions.",
-          "- Figures: box = IQR, line = median, o = mean, whiskers = 5th-95th percentile, outliers hidden.", ""]
+          "- Figures: box = IQR, line = median, o = mean, whiskers = 5th-95th percentile, outliers hidden. "
+          "fig_len_diff: mean ± 1 SD; train (all folds) = filled circle, dev = hollow square.", ""]
     (out / "summary.md").write_text("\n".join(L), encoding="utf-8")
 
 
@@ -387,7 +409,7 @@ def main() -> None:
     write_tables(lc, pc, chk, lex, out)
     write_samples(splits["train_all"], out / "samples.md")
     plot_label_distribution(lc, out)
-    plot_token_length(items, out)
+    plot_len_diff(items, out)
     plot_jaccard(items, out)
     plot_subset_flags(lex, out)
     write_summary(lc, pc, chk, lex, out)
