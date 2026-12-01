@@ -1,0 +1,5 @@
+split,EQ_paired,EQ_unpaired,FWD_paired,FWD_unpaired,BWD_paired,BWD_unpaired,NEG_paired,NEG_unpaired,n_pairs,n_unpaired
+train_all,802,0,881,0,881,0,0,478,1282,478
+train_f1-4,642,0,705,0,705,0,0,382,1026,382
+val_f0,160,0,176,0,176,0,0,96,256,96
+dev,174,0,190,0,190,0,0,106,277,106
