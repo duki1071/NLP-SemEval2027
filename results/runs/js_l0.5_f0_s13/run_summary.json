@@ -1,0 +1,188 @@
+{
+  "args": {
+    "model_name": "microsoft/deberta-v3-base",
+    "split_csv": "splits/track1_train_5fold.csv",
+    "val_fold": 0,
+    "dev_labeled": "SemEval-2027-Task-2-DiCo-NLI/final_data/dev/dico_nli_dev_track1_participant_labeled.csv",
+    "dev_ref": "SemEval-2027-Task-2-DiCo-NLI/final_data/dev/dico_nli_dev_track1_reference.csv",
+    "repo_dir": "SemEval-2027-Task-2-DiCo-NLI",
+    "out_dir": "outputs/js_l0.5_f0_s13",
+    "epochs": 6,
+    "batch_size": 16,
+    "lr": 2e-05,
+    "weight_decay": 0.01,
+    "label_smoothing": 0.05,
+    "use_class_weights": true,
+    "max_len": 128,
+    "seed": 13,
+    "use_bf16": false,
+    "lambda_cons": 0.5
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 1.286487164061054,
+      "val_std": {
+        "weighted_f1": 0.7044240622122186,
+        "soft_cons": 0.77734375,
+        "hard_cons": 0.6796875,
+        "composite": 0.6920557811061093,
+        "n_pairs": 256,
+        "soft_pairs": 199,
+        "hard_pairs": 174
+      },
+      "val_sym": {
+        "weighted_f1": 0.7153030740974027,
+        "soft_cons": 0.89453125,
+        "hard_cons": 0.73828125,
+        "composite": 0.7267921620487013,
+        "n_pairs": 256,
+        "soft_pairs": 229,
+        "hard_pairs": 189
+      }
+    },
+    {
+      "epoch": 2,
+      "loss": 0.6956888441166846,
+      "val_std": {
+        "weighted_f1": 0.8019784035976357,
+        "soft_cons": 0.8359375,
+        "hard_cons": 0.78125,
+        "composite": 0.7916142017988179,
+        "n_pairs": 256,
+        "soft_pairs": 214,
+        "hard_pairs": 200
+      },
+      "val_sym": {
+        "weighted_f1": 0.8077957492618004,
+        "soft_cons": 0.87890625,
+        "hard_cons": 0.81640625,
+        "composite": 0.8121009996309002,
+        "n_pairs": 256,
+        "soft_pairs": 225,
+        "hard_pairs": 209
+      }
+    },
+    {
+      "epoch": 3,
+      "loss": 0.44078145044691425,
+      "val_std": {
+        "weighted_f1": 0.8071628467131848,
+        "soft_cons": 0.8046875,
+        "hard_cons": 0.76953125,
+        "composite": 0.7883470483565924,
+        "n_pairs": 256,
+        "soft_pairs": 206,
+        "hard_pairs": 197
+      },
+      "val_sym": {
+        "weighted_f1": 0.8191365320624318,
+        "soft_cons": 0.875,
+        "hard_cons": 0.8203125,
+        "composite": 0.8197245160312159,
+        "n_pairs": 256,
+        "soft_pairs": 224,
+        "hard_pairs": 210
+      }
+    },
+    {
+      "epoch": 4,
+      "loss": 0.32019718030309363,
+      "val_std": {
+        "weighted_f1": 0.8320840733699321,
+        "soft_cons": 0.87109375,
+        "hard_cons": 0.8203125,
+        "composite": 0.826198286684966,
+        "n_pairs": 256,
+        "soft_pairs": 223,
+        "hard_pairs": 210
+      },
+      "val_sym": {
+        "weighted_f1": 0.8364891729491316,
+        "soft_cons": 0.92578125,
+        "hard_cons": 0.8671875,
+        "composite": 0.8518383364745659,
+        "n_pairs": 256,
+        "soft_pairs": 237,
+        "hard_pairs": 222
+      }
+    },
+    {
+      "epoch": 5,
+      "loss": 0.2705476783654269,
+      "val_std": {
+        "weighted_f1": 0.825269267803488,
+        "soft_cons": 0.875,
+        "hard_cons": 0.82421875,
+        "composite": 0.8247440089017439,
+        "n_pairs": 256,
+        "soft_pairs": 224,
+        "hard_pairs": 211
+      },
+      "val_sym": {
+        "weighted_f1": 0.8381712820711463,
+        "soft_cons": 0.9140625,
+        "hard_cons": 0.859375,
+        "composite": 0.8487731410355732,
+        "n_pairs": 256,
+        "soft_pairs": 234,
+        "hard_pairs": 220
+      }
+    },
+    {
+      "epoch": 6,
+      "loss": 0.25316522509054423,
+      "val_std": {
+        "weighted_f1": 0.8352016443652021,
+        "soft_cons": 0.88671875,
+        "hard_cons": 0.83984375,
+        "composite": 0.8375226971826011,
+        "n_pairs": 256,
+        "soft_pairs": 227,
+        "hard_pairs": 215
+      },
+      "val_sym": {
+        "weighted_f1": 0.8361665460777976,
+        "soft_cons": 0.91796875,
+        "hard_cons": 0.859375,
+        "composite": 0.8477707730388988,
+        "n_pairs": 256,
+        "soft_pairs": 235,
+        "hard_pairs": 220
+      }
+    }
+  ],
+  "best_epoch": 6,
+  "selection_rule": "max val_std composite = 0.5 * (weighted_f1 + hard_cons), first epoch wins ties (src/metrics.py)",
+  "best_val_std": {
+    "weighted_f1": 0.8352016443652021,
+    "soft_cons": 0.88671875,
+    "hard_cons": 0.83984375,
+    "composite": 0.8375226971826011,
+    "n_pairs": 256,
+    "soft_pairs": 227,
+    "hard_pairs": 215
+  },
+  "best_val_sym": {
+    "weighted_f1": 0.8361665460777976,
+    "soft_cons": 0.91796875,
+    "hard_cons": 0.859375,
+    "composite": 0.8477707730388988,
+    "n_pairs": 256,
+    "soft_pairs": 235,
+    "hard_pairs": 220
+  },
+  "runtime_sec": {
+    "train_and_val": 321.0,
+    "total": 324.9
+  },
+  "env": {
+    "python": "3.13.16",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.22.1",
+    "cuda": "13.0",
+    "gpu": "Tesla T4",
+    "git_commit": "9d788e558716bd67c457f75bfc6bcb1f7800c340",
+    "git_dirty_code": false
+  }
+}

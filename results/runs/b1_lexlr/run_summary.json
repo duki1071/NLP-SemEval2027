@@ -1,0 +1,151 @@
+{
+  "method": "b1_lexlr",
+  "description": "multinomial logistic regression on lexical features (src/data_audit.lexical_features)",
+  "args": {
+    "features": [
+      "jaccard",
+      "len_diff",
+      "t2_in_t1",
+      "t1_in_t2",
+      "shared"
+    ],
+    "C_grid": [
+      0.01,
+      0.1,
+      1.0,
+      10.0
+    ],
+    "solver": "lbfgs (multinomial)",
+    "max_iter": 5000,
+    "class_weight": null,
+    "standardize": true,
+    "train_folds": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "val_fold": 0
+  },
+  "modes": [
+    "std",
+    "sym"
+  ],
+  "tuning": [
+    {
+      "C": 0.01,
+      "val_std": {
+        "weighted_f1": 0.4684829091144314,
+        "soft_cons": 1.0,
+        "hard_cons": 0.5859375,
+        "composite": 0.5272102045572157,
+        "n_pairs": 256,
+        "soft_pairs": 256,
+        "hard_pairs": 150
+      },
+      "val_sym": {
+        "weighted_f1": 0.4684829091144314,
+        "soft_cons": 1.0,
+        "hard_cons": 0.5859375,
+        "composite": 0.5272102045572157,
+        "n_pairs": 256,
+        "soft_pairs": 256,
+        "hard_pairs": 150
+      }
+    },
+    {
+      "C": 0.1,
+      "val_std": {
+        "weighted_f1": 0.49498931674455066,
+        "soft_cons": 0.88671875,
+        "hard_cons": 0.55859375,
+        "composite": 0.5267915333722754,
+        "n_pairs": 256,
+        "soft_pairs": 227,
+        "hard_pairs": 143
+      },
+      "val_sym": {
+        "weighted_f1": 0.49498931674455066,
+        "soft_cons": 0.88671875,
+        "hard_cons": 0.55859375,
+        "composite": 0.5267915333722754,
+        "n_pairs": 256,
+        "soft_pairs": 227,
+        "hard_pairs": 143
+      }
+    },
+    {
+      "C": 1.0,
+      "val_std": {
+        "weighted_f1": 0.5017494294209477,
+        "soft_cons": 0.87109375,
+        "hard_cons": 0.55859375,
+        "composite": 0.5301715897104738,
+        "n_pairs": 256,
+        "soft_pairs": 223,
+        "hard_pairs": 143
+      },
+      "val_sym": {
+        "weighted_f1": 0.5017494294209477,
+        "soft_cons": 0.87109375,
+        "hard_cons": 0.55859375,
+        "composite": 0.5301715897104738,
+        "n_pairs": 256,
+        "soft_pairs": 223,
+        "hard_pairs": 143
+      }
+    },
+    {
+      "C": 10.0,
+      "val_std": {
+        "weighted_f1": 0.5017494294209477,
+        "soft_cons": 0.87109375,
+        "hard_cons": 0.55859375,
+        "composite": 0.5301715897104738,
+        "n_pairs": 256,
+        "soft_pairs": 223,
+        "hard_pairs": 143
+      },
+      "val_sym": {
+        "weighted_f1": 0.5017494294209477,
+        "soft_cons": 0.87109375,
+        "hard_cons": 0.55859375,
+        "composite": 0.5301715897104738,
+        "n_pairs": 256,
+        "soft_pairs": 223,
+        "hard_pairs": 143
+      }
+    }
+  ],
+  "best_C": 1.0,
+  "selection_rule": "max fold-0 val std composite = 0.5 * (weighted_f1 + hard_cons) (src/metrics.py); ties -> first in C_GRID (smaller C)",
+  "best_val_std": {
+    "weighted_f1": 0.5017494294209477,
+    "soft_cons": 0.87109375,
+    "hard_cons": 0.55859375,
+    "composite": 0.5301715897104738,
+    "n_pairs": 256,
+    "soft_pairs": 223,
+    "hard_pairs": 143
+  },
+  "best_val_sym": {
+    "weighted_f1": 0.5017494294209477,
+    "soft_cons": 0.87109375,
+    "hard_cons": 0.55859375,
+    "composite": 0.5301715897104738,
+    "n_pairs": 256,
+    "soft_pairs": 223,
+    "hard_pairs": 143
+  },
+  "runtime_sec": {
+    "total": 0.12
+  },
+  "env": {
+    "python": "3.13.7",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "sklearn": "1.9.1",
+    "gpu": null,
+    "git_commit": "9d788e558716bd67c457f75bfc6bcb1f7800c340"
+  }
+}

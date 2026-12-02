@@ -2,8 +2,10 @@ import argparse
 import json
 import os
 import random
+import platform
 import subprocess
 import sys
+import time
 import numpy as np
 import pandas as pd
 import torch
@@ -17,6 +19,44 @@ try:  # `python -m src.train_baseline`, pytest
     from src.metrics import ID2LABEL, LABEL2ID, LABELS, PERM_IDX, dico_metrics
 except ModuleNotFoundError:  # `python src/train_baseline.py`
     from metrics import ID2LABEL, LABEL2ID, LABELS, PERM_IDX, dico_metrics
+
+# 체크포인트 선택 규칙 (run_summary.json에 기록)
+SELECTION_RULE = "max val_std composite = 0.5 * (weighted_f1 + hard_cons), first epoch wins ties (src/metrics.py)"
+
+
+def best_epoch_record(history: list, best_epoch: int) -> dict:
+    """Validation metrics (std and sym, from src/metrics.py) of the selected checkpoint's epoch."""
+    rec = next(h for h in history if h["epoch"] == best_epoch)
+    return {
+        "best_epoch": best_epoch,
+        "selection_rule": SELECTION_RULE,
+        "best_val_std": rec["val_std"],
+        "best_val_sym": rec["val_sym"],
+    }
+
+
+def run_environment() -> dict:
+    """Hardware, library versions and git commit of the code, for reproducibility reporting."""
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+    def _git(*cmd):
+        try:
+            res = subprocess.run(["git", *cmd], cwd=repo_root, capture_output=True, text=True, timeout=10)
+            return res.stdout.strip() if res.returncode == 0 else None
+        except (OSError, subprocess.SubprocessError):
+            return None
+
+    import transformers
+    dirty = _git("status", "--porcelain", "--", "src", "scripts", "splits")
+    return {
+        "python": platform.python_version(),
+        "torch": torch.__version__,
+        "transformers": transformers.__version__,
+        "cuda": torch.version.cuda,
+        "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
+        "git_commit": _git("rev-parse", "HEAD"),
+        "git_dirty_code": None if dirty is None else bool(dirty),
+    }
 
 
 def seed_everything(seed: int):
@@ -165,6 +205,7 @@ def main():
     parser.add_argument("--lambda_cons", type=float, default=0.0)
     args = parser.parse_args()
 
+    t_start = time.time()
     seed_everything(args.seed)
     os.makedirs(args.out_dir, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -199,6 +240,7 @@ def main():
     scheduler = get_cosine_schedule_with_warmup(optimizer, num_warmup_steps=int(0.1 * total_steps), num_training_steps=total_steps)
 
     best_score = -1.0
+    best_epoch = None
     best_ckpt = os.path.join(args.out_dir, "best_model.pt")
     history = []
 
@@ -250,7 +292,9 @@ def main():
 
         if m_std["composite"] > best_score:
             best_score = m_std["composite"]
+            best_epoch = epoch
             torch.save(model.state_dict(), best_ckpt)
+    t_train_end = time.time()
 
     # Best 체크포인트 로드 후 공식 Dev 셋(우리 팀의 Hold-out Test) 평가
     model.load_state_dict(torch.load(best_ckpt, map_location=device))
@@ -266,8 +310,19 @@ def main():
         run_official_scorer(args.repo_dir, args.dev_ref, sub_path, os.path.join(args.out_dir, f"official_scores_{mode}"))
 
     # 3) 실험 설정 및 로그 저장 (재현성 30점 확보용)
+    #    선택된 epoch의 Val 지표(std/sym, src/metrics.py), 실행 시간, 환경 정보 포함 (기존 키는 그대로 유지)
+    summary = {
+        "args": vars(args),
+        "history": history,
+        **best_epoch_record(history, best_epoch),
+        "runtime_sec": {
+            "train_and_val": round(t_train_end - t_start, 1),
+            "total": round(time.time() - t_start, 1),
+        },
+        "env": run_environment(),
+    }
     with open(os.path.join(args.out_dir, "run_summary.json"), "w") as f:
-        json.dump({"args": vars(args), "history": history}, f, indent=2)
+        json.dump(summary, f, indent=2)
     print(f"\n[모든 결과 저장 완료] -> {args.out_dir}")
 
 

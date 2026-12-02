@@ -1,0 +1,45 @@
+/usr/local/lib/python3.13/dist-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+Loading weights:   0%|          | 0/198 [00:00<?, ?it/s]Loading weights: 100%|██████████| 198/198 [00:00<00:00, 16588.21it/s]
+[transformers] [1mDebertaV2ForSequenceClassification LOAD REPORT[0m from: microsoft/deberta-v3-base
+Key                                     | Status     | 
+----------------------------------------+------------+-
+mask_predictions.classifier.bias        | UNEXPECTED | 
+mask_predictions.dense.bias             | UNEXPECTED | 
+lm_predictions.lm_head.LayerNorm.bias   | UNEXPECTED | 
+lm_predictions.lm_head.bias             | UNEXPECTED | 
+mask_predictions.LayerNorm.weight       | UNEXPECTED | 
+lm_predictions.lm_head.dense.bias       | UNEXPECTED | 
+lm_predictions.lm_head.LayerNorm.weight | UNEXPECTED | 
+mask_predictions.LayerNorm.bias         | UNEXPECTED | 
+lm_predictions.lm_head.dense.weight     | UNEXPECTED | 
+mask_predictions.classifier.weight      | UNEXPECTED | 
+mask_predictions.dense.weight           | UNEXPECTED | 
+classifier.bias                         | MISSING    | 
+pooler.dense.bias                       | MISSING    | 
+classifier.weight                       | MISSING    | 
+pooler.dense.weight                     | MISSING    | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+학습 시작 | Model: microsoft/deberta-v3-base | Fold: 0 | lambda_cons: 0.1 | bf16: False | dtype: torch.float32
+Epoch 01 | Loss: 1.2656 | [Val Std] F1: 0.7106, Soft: 0.7031, Hard: 0.6250 | [Val Sym] F1: 0.7313, Soft: 0.8945, Hard: 0.7383
+Epoch 02 | Loss: 0.6604 | [Val Std] F1: 0.8357, Soft: 0.8867, Hard: 0.8477 | [Val Sym] F1: 0.8382, Soft: 0.9336, Hard: 0.8828
+Epoch 03 | Loss: 0.4011 | [Val Std] F1: 0.8366, Soft: 0.8711, Hard: 0.8359 | [Val Sym] F1: 0.8421, Soft: 0.9141, Hard: 0.8672
+Epoch 04 | Loss: 0.3021 | [Val Std] F1: 0.8354, Soft: 0.8906, Hard: 0.8555 | [Val Sym] F1: 0.8396, Soft: 0.9258, Hard: 0.8789
+Epoch 05 | Loss: 0.2530 | [Val Std] F1: 0.8358, Soft: 0.8984, Hard: 0.8594 | [Val Sym] F1: 0.8412, Soft: 0.9258, Hard: 0.8789
+Epoch 06 | Loss: 0.2439 | [Val Std] F1: 0.8319, Soft: 0.8984, Hard: 0.8594 | [Val Sym] F1: 0.8458, Soft: 0.9297, Hard: 0.8828
+
+=== 공식 스코어러 결과 (dev_pred_std.csv) ===
+weighted_f1: 0.834131771210
+soft_cons: 0.898916967509
+hard_cons: 0.848375451264
+
+=== 공식 스코어러 결과 (dev_pred_sym.csv) ===
+weighted_f1: 0.843615984693
+soft_cons: 0.920577617329
+hard_cons: 0.862815884477
+
+[모든 결과 저장 완료] -> outputs/js_l0.1_f0_s2027

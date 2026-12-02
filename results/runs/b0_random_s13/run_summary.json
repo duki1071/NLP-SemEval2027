@@ -1,0 +1,32 @@
+{
+  "method": "b0_random_s13",
+  "description": "uniform random label per item",
+  "args": {
+    "seed": 13,
+    "rng": "numpy default_rng([seed, stream]); stream 0 = val, 1 = dev",
+    "val_fold": 0
+  },
+  "modes": [
+    "std"
+  ],
+  "best_val_std": {
+    "weighted_f1": 0.24567416516258866,
+    "soft_cons": 0.21484375,
+    "hard_cons": 0.0546875,
+    "composite": 0.15018083258129433,
+    "n_pairs": 256,
+    "soft_pairs": 55,
+    "hard_pairs": 14
+  },
+  "runtime_sec": {
+    "total": 0.0
+  },
+  "env": {
+    "python": "3.13.7",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "sklearn": "1.9.1",
+    "gpu": null,
+    "git_commit": "9d788e558716bd67c457f75bfc6bcb1f7800c340"
+  }
+}
