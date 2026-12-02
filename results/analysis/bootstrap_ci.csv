@@ -1,0 +1,19 @@
+contrast,a,b,seed,metric,a_obs,b_obs,diff_obs,ci_low,ci_high,frac_diff_le_0,ci_excludes_0,n_boot
+b2_sym - b2_std,b2_sym,b2_std,13,weighted_f1,0.817174,0.824046,-0.006872,-0.020429,0.006342,0.8483,False,10000
+b2_sym - b2_std,b2_sym,b2_std,13,soft_cons,0.895307,0.855596,0.039711,0.018051,0.064982,0.0,True,10000
+b2_sym - b2_std,b2_sym,b2_std,13,hard_cons,0.833935,0.815884,0.018051,0.00361,0.036101,0.0062,True,10000
+b2_sym - b2_std,b2_sym,b2_std,42,weighted_f1,0.80455,0.809986,-0.005437,-0.017988,0.006639,0.8011,False,10000
+b2_sym - b2_std,b2_sym,b2_std,42,soft_cons,0.913357,0.870036,0.043321,0.021661,0.068592,0.0,True,10000
+b2_sym - b2_std,b2_sym,b2_std,42,hard_cons,0.833935,0.812274,0.021661,0.00722,0.039711,0.0019,True,10000
+b2_sym - b2_std,b2_sym,b2_std,2027,weighted_f1,0.826322,0.821638,0.004684,-0.005523,0.015145,0.1801,False,10000
+b2_sym - b2_std,b2_sym,b2_std,2027,soft_cons,0.913357,0.884477,0.028881,0.01083,0.050542,0.0,True,10000
+b2_sym - b2_std,b2_sym,b2_std,2027,hard_cons,0.844765,0.823105,0.021661,0.00722,0.039711,0.0022,True,10000
+js_sym - b2_sym,js_sym,b2_sym,13,weighted_f1,0.810611,0.817174,-0.006562,-0.025682,0.012812,0.7545,False,10000
+js_sym - b2_sym,js_sym,b2_sym,13,soft_cons,0.891697,0.895307,-0.00361,-0.025271,0.018051,0.6984,False,10000
+js_sym - b2_sym,js_sym,b2_sym,13,hard_cons,0.823105,0.833935,-0.01083,-0.039711,0.01444,0.8325,False,10000
+js_sym - b2_sym,js_sym,b2_sym,42,weighted_f1,0.832483,0.80455,0.027934,0.010374,0.045932,0.001,True,10000
+js_sym - b2_sym,js_sym,b2_sym,42,soft_cons,0.906137,0.913357,-0.00722,-0.028881,0.01083,0.8135,False,10000
+js_sym - b2_sym,js_sym,b2_sym,42,hard_cons,0.848375,0.833935,0.01444,-0.01083,0.043321,0.1697,False,10000
+js_sym - b2_sym,js_sym,b2_sym,2027,weighted_f1,0.822857,0.826322,-0.003465,-0.022299,0.015381,0.6437,False,10000
+js_sym - b2_sym,js_sym,b2_sym,2027,soft_cons,0.902527,0.913357,-0.01083,-0.036101,0.01083,0.8642,False,10000
+js_sym - b2_sym,js_sym,b2_sym,2027,hard_cons,0.837545,0.844765,-0.00722,-0.036101,0.021661,0.7392,False,10000

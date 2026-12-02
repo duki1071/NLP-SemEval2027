@@ -1,0 +1,65 @@
+method,pred_original,pred_flipped,count,n_runs,category
+b1,EQ,EQ,56,1,consistent
+b1,EQ,FWD,0,1,EQ + FWD/BWD
+b1,EQ,BWD,0,1,EQ + FWD/BWD
+b1,EQ,NEG,0,1,NEG + non-NEG
+b1,FWD,EQ,0,1,EQ + FWD/BWD
+b1,FWD,FWD,1,1,"same direction (FWD-FWD, BWD-BWD)"
+b1,FWD,BWD,88,1,consistent
+b1,FWD,NEG,0,1,NEG + non-NEG
+b1,BWD,EQ,0,1,EQ + FWD/BWD
+b1,BWD,FWD,83,1,consistent
+b1,BWD,BWD,0,1,"same direction (FWD-FWD, BWD-BWD)"
+b1,BWD,NEG,0,1,NEG + non-NEG
+b1,NEG,EQ,0,1,NEG + non-NEG
+b1,NEG,FWD,0,1,NEG + non-NEG
+b1,NEG,BWD,0,1,NEG + non-NEG
+b1,NEG,NEG,49,1,NEG-NEG
+b2_std,EQ,EQ,226,3,consistent
+b2_std,EQ,FWD,4,3,EQ + FWD/BWD
+b2_std,EQ,BWD,2,3,EQ + FWD/BWD
+b2_std,EQ,NEG,3,3,NEG + non-NEG
+b2_std,FWD,EQ,8,3,EQ + FWD/BWD
+b2_std,FWD,FWD,2,3,"same direction (FWD-FWD, BWD-BWD)"
+b2_std,FWD,BWD,262,3,consistent
+b2_std,FWD,NEG,0,3,NEG + non-NEG
+b2_std,BWD,EQ,6,3,EQ + FWD/BWD
+b2_std,BWD,FWD,235,3,consistent
+b2_std,BWD,BWD,1,3,"same direction (FWD-FWD, BWD-BWD)"
+b2_std,BWD,NEG,9,3,NEG + non-NEG
+b2_std,NEG,EQ,1,3,NEG + non-NEG
+b2_std,NEG,FWD,5,3,NEG + non-NEG
+b2_std,NEG,BWD,4,3,NEG + non-NEG
+b2_std,NEG,NEG,63,3,NEG-NEG
+b2_sym,EQ,EQ,239,3,consistent
+b2_sym,EQ,FWD,0,3,EQ + FWD/BWD
+b2_sym,EQ,BWD,0,3,EQ + FWD/BWD
+b2_sym,EQ,NEG,0,3,NEG + non-NEG
+b2_sym,FWD,EQ,0,3,EQ + FWD/BWD
+b2_sym,FWD,FWD,0,3,"same direction (FWD-FWD, BWD-BWD)"
+b2_sym,FWD,BWD,267,3,consistent
+b2_sym,FWD,NEG,0,3,NEG + non-NEG
+b2_sym,BWD,EQ,0,3,EQ + FWD/BWD
+b2_sym,BWD,FWD,248,3,consistent
+b2_sym,BWD,BWD,0,3,"same direction (FWD-FWD, BWD-BWD)"
+b2_sym,BWD,NEG,0,3,NEG + non-NEG
+b2_sym,NEG,EQ,0,3,NEG + non-NEG
+b2_sym,NEG,FWD,0,3,NEG + non-NEG
+b2_sym,NEG,BWD,0,3,NEG + non-NEG
+b2_sym,NEG,NEG,77,3,NEG-NEG
+js_sym,EQ,EQ,235,3,consistent
+js_sym,EQ,FWD,0,3,EQ + FWD/BWD
+js_sym,EQ,BWD,0,3,EQ + FWD/BWD
+js_sym,EQ,NEG,0,3,NEG + non-NEG
+js_sym,FWD,EQ,0,3,EQ + FWD/BWD
+js_sym,FWD,FWD,0,3,"same direction (FWD-FWD, BWD-BWD)"
+js_sym,FWD,BWD,261,3,consistent
+js_sym,FWD,NEG,0,3,NEG + non-NEG
+js_sym,BWD,EQ,0,3,EQ + FWD/BWD
+js_sym,BWD,FWD,252,3,consistent
+js_sym,BWD,BWD,0,3,"same direction (FWD-FWD, BWD-BWD)"
+js_sym,BWD,NEG,0,3,NEG + non-NEG
+js_sym,NEG,EQ,0,3,NEG + non-NEG
+js_sym,NEG,FWD,0,3,NEG + non-NEG
+js_sym,NEG,BWD,0,3,NEG + non-NEG
+js_sym,NEG,NEG,83,3,NEG-NEG

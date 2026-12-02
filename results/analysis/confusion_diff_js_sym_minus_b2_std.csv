@@ -1,0 +1,5 @@
+gold \ predicted,EQ,FWD,BWD,NEG
+EQ,1,-2,-2,3
+FWD,-3,-3,2,4
+BWD,-4,0,-7,11
+NEG,-6,0,-7,13

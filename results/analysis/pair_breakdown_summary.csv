@@ -1,0 +1,5 @@
+method,n_runs,pair_predictions,inconsistent,consistent,NEG-NEG,NEG + non-NEG,"same direction (FWD-FWD, BWD-BWD)",EQ + FWD/BWD,pct_consistent,pct_NEG-NEG,pct_NEG + non-NEG,"pct_same direction (FWD-FWD, BWD-BWD)",pct_EQ + FWD/BWD
+b1,1,277,50,227,49,0,1,0,81.949,17.69,0.0,0.361,0.0
+b2_std,3,831,108,723,63,22,3,20,87.004,7.581,2.647,0.361,2.407
+b2_sym,3,831,77,754,77,0,0,0,90.734,9.266,0.0,0.0,0.0
+js_sym,3,831,83,748,83,0,0,0,90.012,9.988,0.0,0.0,0.0

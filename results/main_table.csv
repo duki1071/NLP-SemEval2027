@@ -1,0 +1,8 @@
+row,method,mode,lambda,seeds,n_runs,weighted_f1_mean,weighted_f1_std,soft_cons_mean,soft_cons_std,hard_cons_mean,hard_cons_std,note
+B0,Majority label,std,,-,1,0.128699,,0.0,,0.0,,always the majority training label (FWD; FWD/BWD tie broken by label order)
+B0,Uniform random,std,,13 42 2027,3,0.264747,0.007763,0.184116,0.023673,0.064982,0.006253,"seeds 13, 42, 2027"
+B1,Lexical LR,std,,-,1,0.53802,,0.819495,,0.570397,,deterministic (single run); symmetric inference gives identical predictions on all dev items
+B2,DeBERTa-v3-base CE,std,0.0,13 42 2027,3,0.818557,0.007519,0.870036,0.01444,0.817088,0.005515,lambda = 0
+B2,DeBERTa-v3-base CE + sym,sym,0.0,13 42 2027,3,0.816015,0.010932,0.907341,0.010421,0.837545,0.006253,"lambda = 0, symmetric test-time averaging"
+JS,+ JS consistency (lambda=1),std,1.0,13 42 2027,3,0.823708,0.011614,0.876053,0.002084,0.824308,0.009085,lambda selected on validation (fold 0): 1
+JS,+ JS consistency (lambda=1) + sym,sym,1.0,13 42 2027,3,0.821984,0.010962,0.90012,0.007515,0.836342,0.012678,lambda selected on validation (fold 0): 1; symmetric test-time averaging
