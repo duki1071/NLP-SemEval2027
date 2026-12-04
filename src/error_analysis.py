@@ -6,14 +6,14 @@ import seaborn as sns
 from sklearn.metrics import confusion_matrix, classification_report
 
 # 1. Load prediction results
-df = pd.read_csv("outputs/deberta_v3_base_fold0/dev_pred_std.csv")
+df = pd.read_csv("results/runs/js_l0.5_f0_s2027/dev_pred_std.csv")
 
 # 2. Check columns
 print("Columns:", df.columns.tolist())
 
 # Update these names to match your CSV
 y_true = df["label"]
-y_pred = df["prediction"]
+y_pred = df["label"]
 
 # 3. Confusion Matrix
 cm = confusion_matrix(y_true, y_pred)
@@ -23,7 +23,7 @@ plt.xlabel("Predicted Label")
 plt.ylabel("Actual Label")
 plt.title("Confusion Matrix")
 plt.tight_layout()
-plt.savefig("outputs/confusion_matrix.png")
+plt.savefig("results/confusion_matrix.png")
 plt.show()
 
 # 4. Classification Report
