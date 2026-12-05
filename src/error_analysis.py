@@ -36,7 +36,7 @@ errors = df[y_true != y_pred]
 print(f"\nTotal predictions: {len(df)}")
 print(f"Incorrect predictions: {len(errors)}")
 
-errors.to_csv("outputs/error_cases.csv", index=False)
+errors.to_csv("results/error_cases.csv", index=False)
 
 print("\nError analysis completed!")
 
