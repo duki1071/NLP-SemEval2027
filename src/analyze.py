@@ -333,6 +333,43 @@ def write_neg_by_lambda(df: pd.DataFrame, out: Path) -> None:
                escape_headers=False)
 
 
+def neg_by_lambda_per_seed(by_lam: dict, ref: pd.DataFrame) -> pd.DataFrame:
+    """One row per (lambda > 0, seed): change in NEG predictions and in NEG on paired items vs lambda = 0, same seed."""
+    paired = ref["paired"].to_numpy()
+    rows = []
+    for lam in LAMBDAS[1:]:
+        for s in SEEDS:
+            p, p0 = by_lam[lam][s], by_lam[0.0][s]
+            neg, neg0 = int((p == NEG).sum()), int((p0 == NEG).sum())
+            par, par0 = int((paired & (p == NEG)).sum()), int((paired & (p0 == NEG)).sum())
+            rows.append({"lambda": f"{lam:g}", "seed": s, "pred_NEG_lambda0": neg0, "pred_NEG": neg,
+                         "net_change_NEG": neg - neg0, "NEG_on_paired_lambda0": par0, "NEG_on_paired": par,
+                         "change_NEG_on_paired": par - par0})
+    return pd.DataFrame(rows)
+
+
+def write_neg_by_lambda_per_seed(df: pd.DataFrame, out: Path) -> None:
+    """Wide table: lambda x seed changes, with the number of positive (lambda, seed) cells."""
+    tex_rows = []
+    for lam, g in df.groupby("lambda", sort=False):
+        g = g.set_index("seed").loc[list(SEEDS)]
+        tex_rows.append({"lambda": lam,
+                         **{f"neg_s{s}": f"{g.loc[s, 'net_change_NEG']:+d}" for s in SEEDS},
+                         "neg_pos": f"{int((g['net_change_NEG'] > 0).sum())}/{len(SEEDS)}",
+                         **{f"par_s{s}": f"{g.loc[s, 'change_NEG_on_paired']:+d}" for s in SEEDS},
+                         "par_pos": f"{int((g['change_NEG_on_paired'] > 0).sum())}/{len(SEEDS)}"})
+    tex_rows.append({"lambda": "all", **{f"neg_s{s}": "" for s in SEEDS},
+                     "neg_pos": f"{int((df['net_change_NEG'] > 0).sum())}/{len(df)}",
+                     **{f"par_s{s}": "" for s in SEEDS},
+                     "par_pos": f"{int((df['change_NEG_on_paired'] > 0).sum())}/{len(df)}"})
+    tex = pd.DataFrame(tex_rows)
+    save_table(tex, out / "neg_by_lambda_per_seed", csv_df=df, formats={c: str for c in tex.columns[1:]},
+               col_align="lrrrcrrrc",
+               header_groups=[("", 1), ("net change in NEG predictions", 4), ("change in NEG on paired items", 4)],
+               col_names=[r"$\lambda$", *[f"s{s}" for s in SEEDS], "$>0$", *[f"s{s}" for s in SEEDS], "$>0$"],
+               escape_headers=False)
+
+
 # ---------------------------------------------------------------- 4. Jaccard quartiles
 def jaccard_bins(ref) -> pd.Series:
     """Value-quantile bins of dev Jaccard (Q1..Q4); ties make the bins unequal in size."""
@@ -876,7 +913,9 @@ def main() -> None:
     long, summ = pair_breakdown(preds, pairs)
     write_pair_breakdown(long, summ, out)
     write_neg_structure(neg_structure(preds, ref), out)
-    write_neg_by_lambda(neg_by_lambda(load_std_by_lambda(runs_dir, ref), ref), out)
+    by_lam = load_std_by_lambda(runs_dir, ref)
+    write_neg_by_lambda(neg_by_lambda(by_lam, ref), out)
+    write_neg_by_lambda_per_seed(neg_by_lambda_per_seed(by_lam, ref), out)
     write_jaccard(jaccard_quartile_accuracy(preds, ref), out)
     plot_lambda_tradeoff(results_dir, out)
     status = write_error_analysis(ref, preds, out, args.force_resample)

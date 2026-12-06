@@ -164,3 +164,18 @@ def test_r6b_against_official_scores():
     n_diff = sum(int((pd.read_csv(runs / f"js_l0_f0_s{s}" / "dev_probs_full.csv").eval("pred_std != pred_sym")).sum())
                  for s in (13, 42, 2027))
     assert len(flips) == n_diff
+
+
+@pytest.mark.skipif(not (ROOT / "results/runs/js_l1_f0_s13").is_dir(), reason="grid runs not present")
+def test_neg_by_lambda_per_seed_matches_aggregate():
+    from src.analyze import load_reference, load_std_by_lambda, neg_by_lambda, neg_by_lambda_per_seed
+    ref = load_reference(ROOT / "SemEval-2027-Task-2-DiCo-NLI/final_data/dev/dico_nli_dev_track1_reference.csv")
+    by_lam = load_std_by_lambda(ROOT / "results/runs", ref)
+    agg = neg_by_lambda(by_lam, ref).set_index("lambda")
+    per = neg_by_lambda_per_seed(by_lam, ref)
+    assert len(per) == 9 and set(per["seed"]) == {13, 42, 2027}
+    for lam, g in per.groupby("lambda"):
+        # per-seed changes sum to the aggregate change (summed over seeds) vs lambda = 0
+        assert g["net_change_NEG"].sum() == agg.loc[lam, "pred_NEG"] - agg.loc["0", "pred_NEG"]
+        assert g["net_change_NEG"].sum() == agg.loc[lam, "added_NEG"] - agg.loc[lam, "removed_NEG"]
+        assert g["change_NEG_on_paired"].sum() == agg.loc[lam, "NEG_on_paired"] - agg.loc["0", "NEG_on_paired"]
