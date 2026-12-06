@@ -1,0 +1,5 @@
+method,n_runs,paired_items,paired_pred_NEG,unpaired_items,unpaired_pred_nonNEG,errors,err_wrong_nonNEG_on_paired,pct_paired_pred_NEG,pct_unpaired_pred_nonNEG,pct_errors_NEG_boundary
+b1,1,554,98,106,69,307,140,17.69,65.094,54.397
+b2_std,3,1662,148,318,102,365,115,8.905,32.075,68.493
+b2_sym,3,1662,154,318,101,371,116,9.266,31.761,68.733
+js_sym,3,1662,166,318,89,361,106,9.988,27.987,70.637

@@ -1,0 +1,90 @@
+instance_id,text1,text2,gold,paired,jaccard,b2_std_s13,b2_std_s42,b2_std_s2027,n_seeds_wrong,error_type,n_seeds_wrong_b2_sym,n_seeds_wrong_js_sym,same_wrong_pred_all_seeds
+dico_phrasis_0000018__en-en__flipped,of all Rage rallies,march of anger,FWD,True,0.167,NEG,EQ,EQ,3,mixed,3,2,False
+dico_phrasis_0000024__en-en__flipped,in destroying,destroy,FWD,True,0.0,EQ,EQ,EQ,3,wrong non-NEG on paired,2,2,True
+dico_phrasis_0000059__en-en__flipped,for costa concordia shipwreck disaster,over Costa Concordia disaster,FWD,True,0.5,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000059__en-en__original,over Costa Concordia disaster,for costa concordia shipwreck disaster,BWD,True,0.5,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000087__en-en__flipped,as national security adviser,as his security adviser,FWD,True,0.6,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000087__en-en__original,as his security adviser,as national security adviser,BWD,True,0.6,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000141__en-en__original,at a pool,in front of a pool,BWD,True,0.333,NEG,NEG,NEG,3,NEG on paired,2,2,True
+dico_phrasis_0000190__en-en__flipped,The brownish and white dogs,The tan and white dog,FWD,True,0.429,EQ,EQ,EQ,3,wrong non-NEG on paired,3,3,True
+dico_phrasis_0000190__en-en__original,The tan and white dog,The brownish and white dogs,BWD,True,0.429,EQ,EQ,EQ,3,wrong non-NEG on paired,3,3,True
+dico_phrasis_0000219__en-en__flipped,around the flat snowy street,across the snow,FWD,True,0.143,NEG,NEG,NEG,3,NEG on paired,2,2,True
+dico_phrasis_0000223__en-en__flipped,of a brown bull,while a bull,FWD,True,0.4,NEG,NEG,NEG,3,NEG on paired,1,2,True
+dico_phrasis_0000345__en-en__flipped,after Zimmerman,George Zimmerman,FWD,True,0.333,NEG,NEG,NEG,3,NEG on paired,3,2,True
+dico_phrasis_0000345__en-en__original,George Zimmerman,after Zimmerman,BWD,True,0.333,NEG,NEG,NEG,3,NEG on paired,3,2,True
+dico_phrasis_0000370__en-en__flipped,on Syria military action,over Syria action,FWD,True,0.4,EQ,EQ,NEG,3,mixed,3,3,False
+dico_phrasis_0000370__en-en__original,over Syria action,on Syria military action,BWD,True,0.4,EQ,EQ,NEG,3,mixed,3,3,False
+dico_phrasis_0000375__en-en__flipped,to deliver statement,to speak,FWD,True,0.25,EQ,EQ,EQ,3,wrong non-NEG on paired,3,3,True
+dico_phrasis_0000375__en-en__original,to speak,to deliver statement,BWD,True,0.25,EQ,EQ,EQ,3,wrong non-NEG on paired,3,3,True
+dico_phrasis_0000432__en-en__flipped,with a black top and a necklace,with a big necklace,FWD,True,0.429,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000432__en-en__original,with a big necklace,with a black top and a necklace,BWD,True,0.429,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000452__en-en__flipped,A small orange and white dog,A brownish and white dog,FWD,True,0.571,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000452__en-en__original,A brownish and white dog,A small orange and white dog,BWD,True,0.571,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000497__en-en__flipped,of some runway,from the airport,FWD,True,0.0,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000497__en-en__original,from the airport,of some runway,BWD,True,0.0,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000499__en-en__flipped,"inside a cow-schemed , fur-covered dome",inside and black and white furry enclosure,FWD,True,0.083,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000499__en-en__original,inside and black and white furry enclosure,"inside a cow-schemed , fur-covered dome",BWD,True,0.083,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000616__en-en__flipped,The wall-mounted flat-screen TV,of a television screen,FWD,True,0.111,EQ,EQ,EQ,3,wrong non-NEG on paired,3,3,True
+dico_phrasis_0000616__en-en__original,of a television screen,The wall-mounted flat-screen TV,BWD,True,0.111,EQ,EQ,EQ,3,wrong non-NEG on paired,3,3,True
+dico_phrasis_0000619__en-en__original,Six people,A group of people,BWD,True,0.2,EQ,EQ,EQ,3,wrong non-NEG on paired,2,1,True
+dico_phrasis_0000641__en-en__flipped,In Bhutto Death,over Bhutto murder,EQ,True,0.2,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000641__en-en__original,over Bhutto murder,In Bhutto Death,EQ,True,0.2,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000711__en-en__flipped,of bribing,to pay off,EQ,True,0.0,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000711__en-en__original,to pay off,of bribing,EQ,True,0.0,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000729__en-en__original,An adult female,A woman,EQ,True,0.0,FWD,FWD,FWD,3,wrong non-NEG on paired,2,1,True
+dico_phrasis_0000895__en-en__flipped,of Texas fertiliser plant blast,in Texas fertilizer plant blast,EQ,True,0.429,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000895__en-en__original,in Texas fertilizer plant blast,of Texas fertiliser plant blast,EQ,True,0.429,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000936__en-en__original,fresh election for president,fresh presidential election,EQ,True,0.4,FWD,FWD,FWD,3,wrong non-NEG on paired,2,1,True
+dico_phrasis_0000939__en-en__original,issued by a judge,by judge,EQ,True,0.5,FWD,FWD,FWD,3,wrong non-NEG on paired,3,3,True
+dico_phrasis_0000943__en-en__flipped,to slide up,zipping up,EQ,True,0.25,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000948__en-en__flipped,over police crackdown,over police violence,EQ,True,0.5,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000948__en-en__original,over police violence,over police crackdown,EQ,True,0.5,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000950__en-en__flipped,to set out,to announce,EQ,True,0.25,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000950__en-en__original,to announce,to set out,EQ,True,0.25,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000979__en-en__original,to pro-Morsi protests,after pro-Morsi protest,EQ,True,0.333,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0000994__en-en__flipped,May Housing,Housing in May,EQ,True,0.667,BWD,BWD,BWD,3,wrong non-NEG on paired,3,2,True
+dico_phrasis_0001069__en-en__flipped,for granting asylum,for asylum,EQ,True,0.667,FWD,FWD,FWD,3,wrong non-NEG on paired,3,3,True
+dico_phrasis_0001069__en-en__original,for asylum,for granting asylum,EQ,True,0.667,BWD,BWD,BWD,3,wrong non-NEG on paired,3,3,True
+dico_phrasis_0001080__en-en__flipped,'s chemical weapons,weapons that use toxic chemicals,EQ,True,0.143,BWD,BWD,BWD,3,wrong non-NEG on paired,3,3,True
+dico_phrasis_0001080__en-en__original,weapons that use toxic chemicals,'s chemical weapons,EQ,True,0.143,FWD,FWD,FWD,3,wrong non-NEG on paired,3,3,True
+dico_phrasis_0001103__en-en__flipped,A ginger and white cat,A orange and white cat,EQ,True,0.667,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0001103__en-en__original,A orange and white cat,A ginger and white cat,EQ,True,0.667,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0001136__en-en__flipped,on the street,along a city path,EQ,True,0.0,NEG,NEG,BWD,3,mixed,3,3,False
+dico_phrasis_0001136__en-en__original,along a city path,on the street,EQ,True,0.0,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0001174__en-en__flipped,of wooden debris,of used wooden building materials,EQ,True,0.333,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0001174__en-en__original,of used wooden building materials,of wooden debris,EQ,True,0.333,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0001505__en-en__flipped,Two Asian men and a woman,Two Asian men and Asian woman,BWD,True,0.833,EQ,EQ,EQ,3,wrong non-NEG on paired,3,2,True
+dico_phrasis_0001551__en-en__flipped,Saudi Women,Saudis,BWD,True,0.0,FWD,FWD,FWD,3,wrong non-NEG on paired,3,3,True
+dico_phrasis_0001551__en-en__original,Saudis,Saudi Women,FWD,True,0.0,BWD,BWD,BWD,3,wrong non-NEG on paired,3,3,True
+dico_phrasis_0001562__en-en__flipped,from Japan tunnel,in collapsed Japan tunnel,BWD,True,0.4,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0001562__en-en__original,in collapsed Japan tunnel,from Japan tunnel,FWD,True,0.4,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0001781__en-en__flipped,at the station,at the train station,BWD,True,0.75,EQ,EQ,EQ,3,wrong non-NEG on paired,3,3,True
+dico_phrasis_0001781__en-en__original,at the train station,at the station,FWD,True,0.75,EQ,EQ,EQ,3,wrong non-NEG on paired,3,3,True
+dico_phrasis_0001794__en-en__flipped,a sheep,at barn animals,BWD,True,0.0,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0001794__en-en__original,at barn animals,a sheep,FWD,True,0.0,NEG,NEG,NEG,3,NEG on paired,3,3,True
+dico_phrasis_0001841__en-en__flipped,People,Several people,BWD,True,0.5,FWD,FWD,FWD,3,wrong non-NEG on paired,2,3,True
+dico_phrasis_0001926__en-en__flipped,game,a video game,BWD,True,0.333,EQ,EQ,EQ,3,wrong non-NEG on paired,3,2,True
+dico_phrasis_0001940__en-en__flipped,eat,having a meal,BWD,True,0.0,EQ,EQ,EQ,3,wrong non-NEG on paired,3,3,True
+dico_phrasis_0001940__en-en__original,having a meal,eat,FWD,True,0.0,EQ,EQ,EQ,3,wrong non-NEG on paired,3,3,True
+dico_phrasis_0002152__en-en__original,Afghans,Afghan District Governor,NEG,False,0.0,BWD,BWD,BWD,3,non-NEG on unpaired,3,3,True
+dico_phrasis_0002242__en-en__original,Opens,begins operation,NEG,False,0.0,EQ,EQ,EQ,3,non-NEG on unpaired,3,3,True
+dico_phrasis_0002244__en-en__original,two people,2,NEG,False,0.0,EQ,FWD,EQ,3,non-NEG on unpaired,3,3,False
+dico_phrasis_0002251__en-en__original,Muslim Brotherhood Supreme Guide,Muslim Brotherhood group,NEG,False,0.4,FWD,FWD,FWD,3,non-NEG on unpaired,3,3,True
+dico_phrasis_0002314__en-en__original,with a dining room,with large sofas and a dining table,NEG,False,0.375,BWD,BWD,BWD,3,non-NEG on unpaired,3,2,True
+dico_phrasis_0002436__en-en__original,over child,over daughter,NEG,False,0.333,BWD,BWD,BWD,3,non-NEG on unpaired,3,3,True
+dico_phrasis_0002487__en-en__original,Southern Italy Coach Crash,in Italy coach crash,NEG,False,0.6,FWD,FWD,FWD,3,non-NEG on unpaired,2,3,True
+dico_phrasis_0002492__en-en__original,Super typhoon,Most powerful typhoon,NEG,False,0.25,EQ,EQ,EQ,3,non-NEG on unpaired,3,3,True
+dico_phrasis_0002597__en-en__original,on a red play structure,on a red jungle gym,NEG,False,0.429,BWD,BWD,BWD,3,non-NEG on unpaired,3,3,True
+dico_phrasis_0002616__en-en__original,onto another,to another,NEG,False,0.333,EQ,EQ,EQ,3,non-NEG on unpaired,3,3,True
+dico_phrasis_0002671__en-en__original,performs,to do,NEG,False,0.0,EQ,EQ,EQ,3,non-NEG on unpaired,3,3,True
+dico_phrasis_0002712__en-en__original,Israeli forces,security forces,NEG,False,0.333,FWD,FWD,FWD,3,non-NEG on unpaired,3,3,True
+dico_phrasis_0002738__en-en__original,convicted,get jail time,NEG,False,0.0,EQ,EQ,EQ,3,non-NEG on unpaired,3,3,True
+dico_phrasis_0002804__en-en__original,airline pilots,2 Turkish Airlines pilots,NEG,False,0.2,BWD,BWD,BWD,3,non-NEG on unpaired,3,3,True
+dico_phrasis_0002844__en-en__original,Northwest China,in China,NEG,False,0.333,FWD,FWD,FWD,3,non-NEG on unpaired,2,3,True
+dico_phrasis_0002898__en-en__original,may be trapped,trapped,NEG,False,0.333,EQ,EQ,EQ,3,non-NEG on unpaired,3,3,True
+dico_phrasis_0002900__en-en__original,Australian senator,Australian lawmaker,NEG,False,0.333,FWD,FWD,FWD,3,non-NEG on unpaired,3,3,True
+dico_phrasis_0002925__en-en__original,with network-sharing deal,"network-sharing , spectrum deal",NEG,False,0.6,BWD,BWD,BWD,3,non-NEG on unpaired,3,2,True
+dico_phrasis_0002933__en-en__original,Nigeria lawmaker,Nigerian MP,NEG,False,0.0,EQ,EQ,EQ,3,non-NEG on unpaired,3,3,True
+dico_phrasis_0003200__en-en__original,in a top hat,with a top hat,NEG,False,0.6,EQ,FWD,EQ,3,non-NEG on unpaired,3,3,False
+dico_phrasis_0003241__en-en__original,one,as one,NEG,False,0.5,BWD,BWD,BWD,3,non-NEG on unpaired,3,3,True
+dico_phrasis_0003283__en-en__original,A close-up view,Close up,NEG,False,0.5,EQ,EQ,EQ,3,non-NEG on unpaired,3,3,True

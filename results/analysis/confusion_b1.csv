@@ -1,0 +1,5 @@
+gold \ predicted,EQ,FWD,BWD,NEG
+EQ,62,42,40,30
+FWD,25,127,4,34
+BWD,25,4,127,34
+NEG,40,13,16,37

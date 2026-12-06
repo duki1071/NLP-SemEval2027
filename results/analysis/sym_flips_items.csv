@@ -1,0 +1,59 @@
+seed,instance_id,gold,std,sym,twin,outcome
+13,dico_phrasis_0000023__en-en__original,BWD,EQ,BWD,twin std != NEG,wrong->right
+13,dico_phrasis_0000141__en-en__flipped,FWD,FWD,NEG,twin std = NEG,right->wrong
+13,dico_phrasis_0000198__en-en__original,BWD,NEG,BWD,twin std != NEG,wrong->right
+13,dico_phrasis_0000219__en-en__original,BWD,BWD,NEG,twin std = NEG,right->wrong
+13,dico_phrasis_0000223__en-en__original,BWD,BWD,NEG,twin std = NEG,right->wrong
+13,dico_phrasis_0000249__en-en__original,BWD,BWD,NEG,twin std = NEG,right->wrong
+13,dico_phrasis_0000568__en-en__flipped,FWD,FWD,NEG,twin std = NEG,right->wrong
+13,dico_phrasis_0000619__en-en__flipped,FWD,FWD,EQ,twin std != NEG,right->wrong
+13,dico_phrasis_0000729__en-en__original,EQ,FWD,EQ,twin std != NEG,wrong->right
+13,dico_phrasis_0000936__en-en__flipped,EQ,EQ,BWD,twin std != NEG,right->wrong
+13,dico_phrasis_0000939__en-en__flipped,EQ,EQ,BWD,twin std != NEG,right->wrong
+13,dico_phrasis_0000953__en-en__flipped,EQ,BWD,FWD,twin std != NEG,wrong->wrong
+13,dico_phrasis_0001324__en-en__original,FWD,NEG,FWD,twin std != NEG,wrong->right
+13,dico_phrasis_0001505__en-en__original,FWD,FWD,EQ,twin std != NEG,right->wrong
+13,dico_phrasis_0001841__en-en__flipped,BWD,FWD,BWD,twin std != NEG,wrong->right
+13,dico_phrasis_0001926__en-en__original,FWD,FWD,EQ,twin std != NEG,right->wrong
+13,dico_phrasis_0002792__en-en__original,NEG,NEG,FWD,unpaired (no twin),right->wrong
+13,dico_phrasis_0002844__en-en__original,NEG,FWD,NEG,unpaired (no twin),wrong->right
+13,dico_phrasis_0002938__en-en__original,NEG,FWD,NEG,unpaired (no twin),wrong->right
+13,dico_phrasis_0002952__en-en__original,NEG,NEG,FWD,unpaired (no twin),right->wrong
+13,dico_phrasis_0003007__en-en__original,NEG,BWD,NEG,unpaired (no twin),wrong->right
+13,dico_phrasis_0003226__en-en__original,NEG,NEG,FWD,unpaired (no twin),right->wrong
+42,dico_phrasis_0000024__en-en__original,BWD,BWD,EQ,twin std != NEG,right->wrong
+42,dico_phrasis_0000141__en-en__original,BWD,NEG,BWD,twin std != NEG,wrong->right
+42,dico_phrasis_0000219__en-en__original,BWD,BWD,NEG,twin std = NEG,right->wrong
+42,dico_phrasis_0000223__en-en__flipped,FWD,NEG,FWD,twin std != NEG,wrong->right
+42,dico_phrasis_0000226__en-en__original,BWD,BWD,EQ,twin std != NEG,right->wrong
+42,dico_phrasis_0000249__en-en__original,BWD,BWD,NEG,twin std = NEG,right->wrong
+42,dico_phrasis_0000568__en-en__original,BWD,EQ,NEG,twin std = NEG,wrong->wrong
+42,dico_phrasis_0000721__en-en__original,EQ,EQ,BWD,twin std != NEG,right->wrong
+42,dico_phrasis_0000724__en-en__original,EQ,FWD,EQ,twin std != NEG,wrong->right
+42,dico_phrasis_0000733__en-en__flipped,EQ,NEG,EQ,twin std != NEG,wrong->right
+42,dico_phrasis_0000936__en-en__original,EQ,FWD,EQ,twin std != NEG,wrong->right
+42,dico_phrasis_0000953__en-en__original,EQ,BWD,EQ,twin std != NEG,wrong->right
+42,dico_phrasis_0000979__en-en__flipped,EQ,EQ,NEG,twin std = NEG,right->wrong
+42,dico_phrasis_0000994__en-en__original,EQ,EQ,FWD,twin std != NEG,right->wrong
+42,dico_phrasis_0001505__en-en__original,FWD,FWD,EQ,twin std != NEG,right->wrong
+42,dico_phrasis_0001567__en-en__flipped,BWD,BWD,NEG,twin std = NEG,right->wrong
+42,dico_phrasis_0001841__en-en__original,FWD,FWD,BWD,twin std != NEG,right->wrong
+42,dico_phrasis_0002244__en-en__original,NEG,FWD,EQ,unpaired (no twin),wrong->wrong
+42,dico_phrasis_0002463__en-en__original,NEG,EQ,NEG,unpaired (no twin),wrong->right
+42,dico_phrasis_0003200__en-en__original,NEG,FWD,EQ,unpaired (no twin),wrong->wrong
+42,dico_phrasis_0003226__en-en__original,NEG,NEG,FWD,unpaired (no twin),right->wrong
+2027,dico_phrasis_0000018__en-en__original,BWD,BWD,EQ,twin std != NEG,right->wrong
+2027,dico_phrasis_0000024__en-en__flipped,FWD,EQ,FWD,twin std != NEG,wrong->right
+2027,dico_phrasis_0000141__en-en__flipped,FWD,FWD,NEG,twin std = NEG,right->wrong
+2027,dico_phrasis_0000198__en-en__flipped,FWD,EQ,FWD,twin std != NEG,wrong->right
+2027,dico_phrasis_0000219__en-en__flipped,FWD,NEG,FWD,twin std != NEG,wrong->right
+2027,dico_phrasis_0000221__en-en__flipped,FWD,NEG,FWD,twin std != NEG,wrong->right
+2027,dico_phrasis_0000223__en-en__flipped,FWD,NEG,FWD,twin std != NEG,wrong->right
+2027,dico_phrasis_0000619__en-en__original,BWD,EQ,BWD,twin std != NEG,wrong->right
+2027,dico_phrasis_0000943__en-en__original,EQ,EQ,NEG,twin std = NEG,right->wrong
+2027,dico_phrasis_0000979__en-en__flipped,EQ,BWD,NEG,twin std = NEG,wrong->wrong
+2027,dico_phrasis_0001136__en-en__flipped,EQ,BWD,NEG,twin std = NEG,wrong->wrong
+2027,dico_phrasis_0001856__en-en__flipped,BWD,BWD,EQ,twin std != NEG,right->wrong
+2027,dico_phrasis_0002463__en-en__original,NEG,EQ,NEG,unpaired (no twin),wrong->right
+2027,dico_phrasis_0002487__en-en__original,NEG,FWD,NEG,unpaired (no twin),wrong->right
+2027,dico_phrasis_0003226__en-en__original,NEG,NEG,FWD,unpaired (no twin),right->wrong
