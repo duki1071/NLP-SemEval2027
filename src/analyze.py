@@ -50,10 +50,14 @@ METHODS = {
     "js_sym": {"name": "JS (λ=1) + sym", "tex": r"JS ($\lambda{=}1$) + sym",
                "runs": [f"js_l1_f0_s{s}" for s in SEEDS], "col": "pred_sym"},
 }
-# Dataviz reference palette slots 5-8 (labels use slots 1-4); validated in this order, light mode,
-# adjacent pairs: CVD dE >= 8.3, normal-vision dE >= 29.0. Markers are a second, colour-free encoding.
-METHOD_COLORS = {"b1": "#6a4ce2", "b2_std": "#ee7fac", "b2_sym": "#008a17", "js_sym": "#ec4647"}
+# Colour-blind-safe method colours: the three neural methods use aqua / blue / orange, which pass the
+# dataviz validator under ALL pairs (light mode: CVD dE >= 12.6, normal-vision dE >= 23.0); no 4-hue set
+# with blue + orange passes all pairs, so the lexical baseline B1 is neutral dark grey (differs by lightness).
+# Markers (lines) and hatches (bars) are a second, colour-free encoding.
+METHOD_COLORS = {"b1": "#555555", "b2_std": "#00b894", "b2_sym": "#257de0", "js_sym": "#f47230"}
 METHOD_MARKERS = {"b1": "D", "b2_std": "o", "b2_sym": "s", "js_sym": "^"}
+METHOD_HATCHES = {"b1": "", "b2_std": "////", "b2_sym": "....", "js_sym": "xxxx"}
+LAMBDAS = (0.0, 0.1, 0.5, 1.0)
 BLUES = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]  # sequential blue ramp
 DIVERGING = LinearSegmentedColormap.from_list("blue_gray_red", ["#1757ac", "#efefef", "#ec4647"])
 
@@ -148,17 +152,28 @@ def write_confusions(conf, preds, out: Path) -> None:
     pd.DataFrame(diff, index=SHORT, columns=SHORT).rename_axis("gold \\ predicted").reset_index() \
         .to_csv(out / "confusion_diff_js_sym_minus_b2_std.csv", index=False)
 
+    cmap = LinearSegmentedColormap.from_list("blues", ["#ffffff"] + BLUES)
+    n = len(preds["b2_std"])
+
+    # main: B2 std vs B2 + sym (same models, only symmetric inference differs)
+    vmax = max(conf["b2_std"].max(), conf["b2_sym"].max())
+    fig, axes = plt.subplots(1, 2, figsize=(4.8, 2.6))
+    _heatmap(axes[0], conf["b2_std"], cmap, 0, vmax, f"B2 std (sum of {n} seeds)")
+    _heatmap(axes[1], conf["b2_sym"], cmap, 0, vmax, f"B2 + sym (sum of {n} seeds)")
+    axes[0].set_ylabel("gold")
+    fig.tight_layout()
+    save_fig(fig, out / "fig_confusion")
+
+    # appendix: B2 std vs JS (lambda=1) + sym, with the difference panel
     vmax = max(conf["b2_std"].max(), conf["js_sym"].max())
     dmax = max(1, np.abs(diff).max())
     fig, axes = plt.subplots(1, 3, figsize=(7.0, 2.6))
-    cmap = LinearSegmentedColormap.from_list("blues", ["#ffffff"] + BLUES)
-    n = len(preds["b2_std"])
     _heatmap(axes[0], conf["b2_std"], cmap, 0, vmax, f"B2 std (sum of {n} seeds)")
     _heatmap(axes[1], conf["js_sym"], cmap, 0, vmax, f"JS (λ=1) + sym (sum of {n} seeds)")
     _heatmap(axes[2], diff, DIVERGING, -dmax, dmax, "difference (JS + sym − B2 std)", signed=True)
     axes[0].set_ylabel("gold")
     fig.tight_layout()
-    save_fig(fig, out / "fig_confusion")
+    save_fig(fig, out / "fig_confusion_js_appendix")
 
 
 # ---------------------------------------------------------------- 2. pair breakdown
@@ -212,7 +227,8 @@ def write_pair_breakdown(long, summ, out: Path) -> None:
     w = 0.2
     for i, k in enumerate(summ["method"]):
         vals = summ.loc[summ["method"] == k, [f"pct_{c}" for c in PAIR_CATEGORIES]].to_numpy()[0]
-        ax.bar(x + (i - 1.5) * w, vals, width=w * 0.9, color=METHOD_COLORS[k], label=METHODS[k]["name"])
+        ax.bar(x + (i - 1.5) * w, vals, width=w * 0.9, color=METHOD_COLORS[k], hatch=METHOD_HATCHES[k],
+               edgecolor="white", linewidth=0.8, label=METHODS[k]["name"])
     ax.set_xticks(x, ["NEG–NEG", "NEG + non-NEG", "FWD–FWD /\nBWD–BWD", "EQ + FWD/BWD"])
     ax.set_ylabel("% of reversible-pair\npredictions (inconsistent)")
     ax.legend(ncol=4, loc="upper center", bbox_to_anchor=(0.5, 1.18))
@@ -259,6 +275,64 @@ def write_neg_structure(df, out: Path) -> None:
                col_align="lrccrrr")
 
 
+# ---------------------------------------------------------------- 3b. NEG predictions vs lambda (std)
+def load_std_by_lambda(runs_dir: Path, ref: pd.DataFrame) -> dict[float, dict[int, np.ndarray]]:
+    """lambda -> seed -> standard-inference predictions (label ids, ref order)."""
+    out = {}
+    for lam in LAMBDAS:
+        out[lam] = {}
+        for s in SEEDS:
+            p = pd.read_csv(runs_dir / f"js_l{lam:g}_f0_s{s}" / "dev_probs_full.csv").set_index("instance_id")["pred_std"]
+            out[lam][s] = p.loc[ref["instance_id"]].map(LABEL2ID).to_numpy()
+    return out
+
+
+def neg_by_lambda(by_lam: dict, ref: pd.DataFrame) -> pd.DataFrame:
+    """Per lambda (std inference, summed over seeds): predicted totals per label, NEG on paired/unpaired
+    items, and NEG predictions added/removed relative to lambda = 0 with the same seed."""
+    gold, paired = ref["gold"].to_numpy(), ref["paired"].to_numpy()
+    rows = [{"lambda": "gold", **{f"pred_{s}": int((gold == i).sum()) * len(SEEDS) for i, s in enumerate(SHORT)},
+             "NEG_on_paired": 0, "NEG_on_unpaired": int((~paired).sum()) * len(SEEDS)}]
+    for lam in LAMBDAS:
+        r = {"lambda": f"{lam:g}", **{f"pred_{s}": 0 for s in SHORT}, "NEG_on_paired": 0, "NEG_on_unpaired": 0,
+             "added_NEG": 0, "added_NEG_correct": 0, "removed_NEG": 0, "removed_NEG_were_correct": 0}
+        for s in SEEDS:
+            p, p0 = by_lam[lam][s], by_lam[0.0][s]
+            for i, name in enumerate(SHORT):
+                r[f"pred_{name}"] += int((p == i).sum())
+            r["NEG_on_paired"] += int((paired & (p == NEG)).sum())
+            r["NEG_on_unpaired"] += int((~paired & (p == NEG)).sum())
+            added, removed = (p == NEG) & (p0 != NEG), (p != NEG) & (p0 == NEG)
+            r["added_NEG"] += int(added.sum())
+            r["added_NEG_correct"] += int((added & (gold == NEG)).sum())
+            r["removed_NEG"] += int(removed.sum())
+            r["removed_NEG_were_correct"] += int((removed & (gold == NEG)).sum())
+        r["net_correct_NEG"] = r["added_NEG_correct"] - r["removed_NEG_were_correct"]
+        rows.append(r)
+    df = pd.DataFrame(rows)
+    count_cols = [c for c in df.columns if c != "lambda"]
+    df[count_cols] = df[count_cols].astype("Int64")  # the gold row has no added/removed counts
+    return df
+
+
+def write_neg_by_lambda(df: pd.DataFrame, out: Path) -> None:
+    def frac(n, k):
+        return "--" if pd.isna(n) else f"{int(n)} ({int(k)} correct)"
+    tex = pd.DataFrame({
+        "lambda": df["lambda"], **{s: df[f"pred_{s}"] for s in SHORT},
+        "NEG on paired": df["NEG_on_paired"], "NEG on unpaired": df["NEG_on_unpaired"],
+        "added": [frac(n, k) for n, k in zip(df["added_NEG"], df["added_NEG_correct"])],
+        "removed": ["--" if pd.isna(n) else f"{int(n)} ({int(k)} were correct)"
+                    for n, k in zip(df["removed_NEG"], df["removed_NEG_were_correct"])],
+    })
+    save_table(tex, out / "neg_by_lambda", csv_df=df, formats={"added": str, "removed": str},
+               col_align="lrrrrrrll",
+               header_groups=[("", 1), ("Predicted label totals", 4), ("NEG predictions", 2),
+                              ("NEG vs. lambda = 0, same seed", 2)],
+               col_names=[r"$\lambda$", *SHORT, "on paired (wrong)", "on unpaired (correct)", "added", "removed"],
+               escape_headers=False)
+
+
 # ---------------------------------------------------------------- 4. Jaccard quartiles
 def jaccard_bins(ref) -> pd.Series:
     """Value-quantile bins of dev Jaccard (Q1..Q4); ties make the bins unequal in size."""
@@ -294,18 +368,25 @@ def write_jaccard(df, out: Path) -> None:
                col_names=["Jaccard bin", "n"] + [METHODS[k]["tex"] for k in METHODS], escape_headers=False,
                col_align="lrcccc")
 
+    sizes = list(tex["n"])
+    plot_jaccard_quartile(df, bins, sizes, ["b1", "b2_std"], out / "fig_jaccard_quartile")
+    plot_jaccard_quartile(df, bins, sizes, list(METHODS), out / "fig_jaccard_quartile_appendix")
+
+
+def plot_jaccard_quartile(df, bins, sizes, methods: list[str], stem: Path) -> None:
+    """Accuracy per Jaccard bin, one line per method (mean +/- 1 SD over seeds; B1 is one run)."""
     fig, ax = plt.subplots(figsize=(6.5, 2.8))
     x = np.arange(len(bins))
-    for i, k in enumerate(METHODS):
+    for i, k in enumerate(methods):
         sub = df[df["method"] == k].set_index("bin").loc[bins]
-        ax.errorbar(x + (i - 1.5) * 0.08, 100 * sub["acc_mean"], yerr=100 * sub["acc_std"].fillna(0),
-                    color=METHOD_COLORS[k], marker=METHOD_MARKERS[k], markersize=6, linewidth=1.5,
-                    capsize=2.5, label=METHODS[k]["name"])
-    ax.set_xticks(x, [f"{b}\nn={n}" for b, n in zip(bins, tex["n"])])
+        ax.errorbar(x + (i - (len(methods) - 1) / 2) * 0.08, 100 * sub["acc_mean"],
+                    yerr=100 * sub["acc_std"].fillna(0), color=METHOD_COLORS[k], marker=METHOD_MARKERS[k],
+                    markersize=6, linewidth=1.5, capsize=2.5, label=METHODS[k]["name"])
+    ax.set_xticks(x, [f"{b}\nn={n}" for b, n in zip(bins, sizes)])
     ax.set_xlabel("token-set Jaccard(text1, text2), quartile bins on dev")
     ax.set_ylabel("accuracy (%)")
-    ax.legend(ncol=4, loc="upper center", bbox_to_anchor=(0.5, 1.18))
-    save_fig(fig, out / "fig_jaccard_quartile")
+    ax.legend(ncol=len(methods), loc="upper center", bbox_to_anchor=(0.5, 1.18))
+    save_fig(fig, stem)
 
 
 # ---------------------------------------------------------------- 5. lambda trade-off
@@ -478,8 +559,10 @@ def write_bootstrap(df, out: Path) -> None:
                col_names=["Contrast (A vs B)", "Seed", r"$\Delta$ F1 [95\% CI]", r"$\Delta$ SoftCons [95\% CI]",
                           r"$\Delta$ HardCons [95\% CI]"], escape_headers=False)
 
-    fig, axes = plt.subplots(1, 3, figsize=(7.0, 2.6), sharey=True)
-    ys = {(c, s): ci * (len(SEEDS) + 0.6) + j for ci, c in enumerate(CONTRASTS) for j, s in enumerate(SEEDS)}
+    fig, axes = plt.subplots(1, 3, figsize=(7.0, 3.0), sharey=True)
+    # each contrast gets a header row (group label) followed by one row per seed
+    group_y = {c: ci * (len(SEEDS) + 1.6) for ci, c in enumerate(CONTRASTS)}
+    ys = {(c, s): group_y[c] + 1 + j for c in CONTRASTS for j, s in enumerate(SEEDS)}
     for ax, k in zip(axes, BOOT_METRICS):
         ax.axvline(0, color=TEXT_SECONDARY, linewidth=0.8)
         for a, b in CONTRASTS:
@@ -492,13 +575,17 @@ def write_bootstrap(df, out: Path) -> None:
         ax.set_title(f"Δ {names[k]} (points)")
         ax.grid(axis="x", color="#e6e6e6", linewidth=0.6)
         ax.grid(axis="y", visible=False)
-    axes[0].set_yticks(list(ys.values()), [f"seed {s}" for (_, s) in ys])
+    ticks = sorted([(y, f"seed {s}", False) for (_, s), y in ys.items()]
+                   + [(y, f"{METHODS[a]['name']} − {METHODS[b]['name']}", True) for (a, b), y in group_y.items()])
+    axes[0].set_yticks([t[0] for t in ticks], [t[1] for t in ticks])
+    for lbl, (_, _, is_group) in zip(axes[0].get_yticklabels(), ticks):
+        if is_group:
+            lbl.set_fontweight("bold")
+    axes[0].tick_params(axis="y", length=0)
     axes[0].invert_yaxis()
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, ncol=2, loc="upper center", bbox_to_anchor=(0.5, 1.07))
     fig.text(0.5, -0.03, f"paired bootstrap on dev ({int(df['n_boot'].iloc[0]):,} resamples), 95% percentile CI; F1 resamples items, "
              "SoftCons/HardCons resample reversible pairs", ha="center", fontsize=8, color=TEXT_SECONDARY)
-    fig.tight_layout(rect=(0, 0, 1, 0.92))
+    fig.tight_layout()
     save_fig(fig, out / "fig_bootstrap_ci")
 
 
@@ -532,6 +619,7 @@ def main() -> None:
     long, summ = pair_breakdown(preds, pairs)
     write_pair_breakdown(long, summ, out)
     write_neg_structure(neg_structure(preds, ref), out)
+    write_neg_by_lambda(neg_by_lambda(load_std_by_lambda(runs_dir, ref), ref), out)
     write_jaccard(jaccard_quartile_accuracy(preds, ref), out)
     plot_lambda_tradeoff(results_dir, out)
     status = write_error_analysis(ref, preds, out, args.force_resample)

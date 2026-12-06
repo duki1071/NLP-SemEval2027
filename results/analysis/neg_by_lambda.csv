@@ -1,0 +1,6 @@
+lambda,pred_EQ,pred_FWD,pred_BWD,pred_NEG,NEG_on_paired,NEG_on_unpaired,added_NEG,added_NEG_correct,removed_NEG,removed_NEG_were_correct,net_correct_NEG
+gold,522,570,570,318,0,318,,,,,
+0,522,545,549,364,148,216,0,0,0,0,0
+0.1,493,549,553,385,159,226,52,22,31,12,10
+0.5,515,543,544,378,156,222,51,20,37,14,6
+1,504,545,541,390,164,226,61,24,35,14,10

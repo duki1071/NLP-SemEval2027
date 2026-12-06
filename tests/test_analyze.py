@@ -93,3 +93,18 @@ def test_error_sample_is_never_overwritten(tmp_path):
     tagged.to_csv(tmp_path / "error_sample.csv", index=False)
     again = ensure_error_sample(ref, preds, tmp_path)
     assert again.loc[0, "category_a"] == list(ERROR_CATEGORIES)[0]  # tags survive a rerun
+
+
+@pytest.mark.skipif(not (ROOT / "results/runs/js_l1_f0_s13").is_dir(), reason="grid runs not present")
+def test_neg_by_lambda_bookkeeping():
+    from src.analyze import load_reference, load_std_by_lambda, neg_by_lambda
+    ref = load_reference(ROOT / "SemEval-2027-Task-2-DiCo-NLI/final_data/dev/dico_nli_dev_track1_reference.csv")
+    df = neg_by_lambda(load_std_by_lambda(ROOT / "results/runs", ref), ref).set_index("lambda")
+    base = df.loc["0", "pred_NEG"]
+    for lam in ["0", "0.1", "0.5", "1"]:
+        r = df.loc[lam]
+        assert r[["pred_EQ", "pred_FWD", "pred_BWD", "pred_NEG"]].sum() == 3 * len(ref)
+        assert r["NEG_on_paired"] + r["NEG_on_unpaired"] == r["pred_NEG"]
+        assert r["pred_NEG"] == base + r["added_NEG"] - r["removed_NEG"]
+        assert r["added_NEG_correct"] <= r["added_NEG"] and r["removed_NEG_were_correct"] <= r["removed_NEG"]
+    assert df.loc["0", "added_NEG"] == 0 and df.loc["gold", "pred_NEG"] == 3 * (~ref["paired"]).sum()
