@@ -108,3 +108,59 @@ def test_neg_by_lambda_bookkeeping():
         assert r["pred_NEG"] == base + r["added_NEG"] - r["removed_NEG"]
         assert r["added_NEG_correct"] <= r["added_NEG"] and r["removed_NEG_were_correct"] <= r["removed_NEG"]
     assert df.loc["0", "added_NEG"] == 0 and df.loc["gold", "pred_NEG"] == 3 * (~ref["paired"]).sum()
+
+
+# ---------------------------------------------------------------- R6b
+def test_oracle_predictions_use_gold_neg_decision_only():
+    from src.analyze import oracle_predictions
+    probs = np.array([[0.1, 0.2, 0.3, 0.4],   # gold EQ: NEG has max prob, oracle must pick BWD (argmax of first 3)
+                      [0.7, 0.1, 0.1, 0.1],   # gold NEG: always NEG
+                      [0.2, 0.5, 0.2, 0.1]])  # gold FWD
+    gold = np.array([LABEL2ID["EQUIVALENCE"], LABEL2ID["NEGATIVE_OTHER"], LABEL2ID["FORWARD_ENTAILMENT"]])
+    assert list(oracle_predictions(probs, gold)) == [2, 3, 1]
+
+
+def test_flip_outcome_and_error_types():
+    from src.analyze import error_type, flip_outcome, item_error_type
+    EQ, FWD, BWD, NEG_ = range(4)
+    assert flip_outcome(EQ, NEG_, EQ) == "wrong->right"
+    assert flip_outcome(EQ, EQ, NEG_) == "right->wrong"
+    assert flip_outcome(EQ, FWD, NEG_) == "wrong->wrong"
+    assert error_type(EQ, EQ) is None
+    assert error_type(NEG_, FWD) == "non-NEG on unpaired"
+    assert error_type(FWD, NEG_) == "NEG on paired" and error_type(FWD, BWD) == "wrong non-NEG on paired"
+    assert item_error_type(FWD, [NEG_, NEG_]) == "NEG on paired" and item_error_type(FWD, [NEG_, EQ]) == "mixed"
+
+
+def test_twin_index():
+    from src.analyze import twin_index
+    ref = pd.DataFrame({"instance_id": ["a", "b", "c"]})
+    assert list(twin_index(ref, np.array([[0, 2]]))) == [2, -1, 0]
+
+
+@pytest.mark.skipif(not (ROOT / "results/runs/js_l1_f0_s13").is_dir(), reason="grid runs not present")
+def test_r6b_against_official_scores():
+    from src.analyze import (load_predictions, load_reference, oracle_neg, oriented_pairs,
+                             seed_agreement, sym_flips)
+    runs = ROOT / "results/runs"
+    ref = load_reference(ROOT / "SemEval-2027-Task-2-DiCo-NLI/final_data/dev/dico_nli_dev_track1_reference.csv")
+    preds = load_predictions(runs, ref)
+    off = lambda run, mode: json.loads((runs / run / f"official_scores_{mode}" / "scores.json").read_text())
+    orc = oracle_neg(runs, ref, preds).set_index("method")
+    for key, prefix, mode in [("b2_std", "js_l0", "std"), ("b2_sym", "js_l0", "sym"), ("js_sym", "js_l1", "sym")]:
+        for k in ("weighted_f1", "soft_cons", "hard_cons"):  # "actual" columns = official scores
+            assert orc.loc[key, f"actual_{k}_mean"] == pytest.approx(
+                np.mean([off(f"{prefix}_f0_s{s}", mode)[k] for s in (13, 42, 2027)]), abs=1e-12)
+    assert (orc["oracle_weighted_f1_mean"] > orc["actual_weighted_f1_mean"]).all()
+    assert orc.loc["b2_sym", "oracle_soft_cons_mean"] >= 0.99  # sym probs of twins are sigma-permutations
+
+    sa = seed_agreement(preds, ref)
+    official_errors = sum(round((1 - off(f"js_l0_f0_s{s}", "std")["classification"]["accuracy"]) * len(ref))
+                          for s in (13, 42, 2027))
+    assert sa["n_seeds_wrong"].sum() == official_errors
+    assert ((sa["n_seeds_wrong"] > 0) == (sa["error_type"] != "")).all()
+
+    flips = sym_flips(preds, ref, oriented_pairs(ref))
+    n_diff = sum(int((pd.read_csv(runs / f"js_l0_f0_s{s}" / "dev_probs_full.csv").eval("pred_std != pred_sym")).sum())
+                 for s in (13, 42, 2027))
+    assert len(flips) == n_diff

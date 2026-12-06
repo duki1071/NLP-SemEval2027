@@ -1,0 +1,16 @@
+instance_id,text1,text2,jaccard,t2_in_t1,t1_in_t2,seeds_pred_NEG_b2_std,seeds_pred_NEG_b2_sym,seeds_pred_NEG_js_sym
+dico_phrasis_0000641__en-en__flipped,In Bhutto Death,over Bhutto murder,0.2,False,False,3,3,3
+dico_phrasis_0000641__en-en__original,over Bhutto murder,In Bhutto Death,0.2,False,False,3,3,3
+dico_phrasis_0000711__en-en__flipped,of bribing,to pay off,0.0,False,False,3,3,3
+dico_phrasis_0000895__en-en__flipped,of Texas fertiliser plant blast,in Texas fertilizer plant blast,0.429,False,False,3,3,3
+dico_phrasis_0000943__en-en__flipped,to slide up,zipping up,0.25,False,False,3,3,3
+dico_phrasis_0000948__en-en__flipped,over police crackdown,over police violence,0.5,False,False,3,3,3
+dico_phrasis_0000950__en-en__flipped,to set out,to announce,0.25,False,False,3,3,3
+dico_phrasis_0000950__en-en__original,to announce,to set out,0.25,False,False,3,3,3
+dico_phrasis_0001103__en-en__flipped,A ginger and white cat,A orange and white cat,0.667,False,False,3,3,3
+dico_phrasis_0001136__en-en__original,along a city path,on the street,0.0,False,False,3,3,3
+dico_phrasis_0000811__en-en__flipped,on a beach,at a shoreline,0.2,False,False,2,2,0
+dico_phrasis_0000817__en-en__original,on a rocky seashore,on rocks next to water,0.125,False,False,2,2,2
+dico_phrasis_0000943__en-en__original,zipping up,to slide up,0.25,False,False,2,3,3
+dico_phrasis_0000733__en-en__flipped,through grass,across the grassy area,0.0,False,False,1,0,2
+dico_phrasis_0000954__en-en__flipped,Martial Arts Schools,martial arts clubs,0.5,False,False,1,1,1

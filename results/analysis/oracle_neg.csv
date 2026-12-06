@@ -1,0 +1,4 @@
+analysis,method,n_seeds,actual_weighted_f1_mean,actual_weighted_f1_std,actual_soft_cons_mean,actual_soft_cons_std,actual_hard_cons_mean,actual_hard_cons_std,oracle_weighted_f1_mean,oracle_weighted_f1_std,oracle_soft_cons_mean,oracle_soft_cons_std,oracle_hard_cons_mean,oracle_hard_cons_std,gain_weighted_f1,gain_soft_cons,gain_hard_cons
+"ORACLE (gold NEG decision used), not a system",b2_std,3,0.818557,0.007519,0.870036,0.01444,0.817088,0.005515,0.918104,0.005948,0.947052,0.01503,0.877256,0.009551,0.099547,0.077016,0.060168
+"ORACLE (gold NEG decision used), not a system",b2_sym,3,0.816015,0.010932,0.907341,0.010421,0.837545,0.006253,0.921279,0.010146,1.0,0.0,0.906137,0.012506,0.105264,0.092659,0.068592
+"ORACLE (gold NEG decision used), not a system",js_sym,3,0.821984,0.010962,0.90012,0.007515,0.836342,0.012678,0.918911,0.011143,1.0,0.0,0.90373,0.012678,0.096927,0.09988,0.067389

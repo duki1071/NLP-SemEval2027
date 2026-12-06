@@ -1,0 +1,5 @@
+twin,flips,wrong->right,right->wrong,wrong->wrong,net_gain
+twin std != NEG,31,17,13,1,4
+twin std = NEG,14,0,11,3,-11
+unpaired (no twin),13,6,5,2,1
+total,58,23,29,6,-6

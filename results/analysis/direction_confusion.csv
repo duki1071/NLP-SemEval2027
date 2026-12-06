@@ -1,0 +1,10 @@
+method,gold,pred_EQ,pred_FWD,pred_BWD,excluded_pred_NEG,direction_acc
+b2_std,EQ,413,21,21,67,0.9077
+b2_std,FWD,31,491,4,44,0.9335
+b2_std,BWD,32,6,495,37,0.9287
+b2_sym,EQ,412,20,20,70,0.9115
+b2_sym,FWD,33,490,5,42,0.928
+b2_sym,BWD,33,5,490,42,0.928
+js_sym,EQ,414,19,19,70,0.9159
+js_sym,FWD,28,488,6,48,0.9349
+js_sym,BWD,28,6,488,48,0.9349

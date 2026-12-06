@@ -1,0 +1,6 @@
+error_type,wrong_in_1,wrong_in_2,wrong_in_3,items
+NEG on paired,7,9,38,54
+non-NEG on unpaired,14,11,22,47
+wrong non-NEG on paired,13,8,25,46
+mixed,0,4,4,8
+total,34,32,89,155

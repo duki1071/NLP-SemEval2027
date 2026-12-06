@@ -589,6 +589,263 @@ def write_bootstrap(df, out: Path) -> None:
     save_fig(fig, out / "fig_bootstrap_ci")
 
 
+# ================================================================ R6b
+# Uses existing run outputs only. Methods: B2 std, B2 + sym, JS (lambda=1) + sym; seeds 13, 42, 2027.
+R6B_METHODS = ("b2_std", "b2_sym", "js_sym")
+ERROR_TYPES = ("NEG on paired", "non-NEG on unpaired", "wrong non-NEG on paired")
+
+
+def load_probs(runs_dir: Path, ref: pd.DataFrame, key: str) -> list[tuple[int, np.ndarray]]:
+    """[(seed, probabilities (n, 4) in LABELS order, ref row order)] for a method's inference mode."""
+    mode = METHODS[key]["col"].removeprefix("pred_")
+    cols = [f"p_{mode}_{l}" for l in LABELS]
+    out = []
+    for run in METHODS[key]["runs"]:
+        df = pd.read_csv(runs_dir / run / "dev_probs_full.csv").set_index("instance_id")
+        out.append((int(run.rsplit("_s", 1)[1]), df.loc[ref["instance_id"], cols].to_numpy()))
+    return out
+
+
+def item_features(ref: pd.DataFrame) -> pd.DataFrame:
+    """Lexical features of every dev item (same definitions as src/data_audit.py)."""
+    return pd.DataFrame([lexical_features(a, b) for a, b in zip(ref["text1"], ref["text2"])])
+
+
+def twin_index(ref: pd.DataFrame, pairs: np.ndarray) -> np.ndarray:
+    """Row index of each item's reverse twin, -1 for unpaired items."""
+    twin = np.full(len(ref), -1)
+    twin[pairs[:, 0]], twin[pairs[:, 1]] = pairs[:, 1], pairs[:, 0]
+    return twin
+
+
+def error_type(gold: int, pred: int) -> str | None:
+    """None if correct; else one of ERROR_TYPES (on dev, gold NEG <=> unpaired)."""
+    if pred == gold:
+        return None
+    if gold == NEG:
+        return "non-NEG on unpaired"
+    return "NEG on paired" if pred == NEG else "wrong non-NEG on paired"
+
+
+# ---------------------------------------------------------------- R6b-1 oracle NEG decision
+def oracle_predictions(probs: np.ndarray, gold: np.ndarray) -> np.ndarray:
+    """ORACLE, not a system: gold NEG items -> NEG; other items -> argmax over EQ/FWD/BWD."""
+    return np.where(gold == NEG, NEG, probs[:, :NEG].argmax(1))
+
+
+def oracle_neg(runs_dir: Path, ref: pd.DataFrame, preds) -> pd.DataFrame:
+    """Per method: actual (stored predictions) vs oracle-NEG-decision metrics (mean +/- sample std over seeds)."""
+    gold = ref["gold"].to_numpy()
+    rows = []
+    for key in R6B_METHODS:
+        per_seed = {"actual": [], "oracle": []}
+        actual = dict(preds[key])
+        for s, p in load_probs(runs_dir, ref, key):
+            for variant, pred in (("actual", actual[s]), ("oracle", oracle_predictions(p, gold))):
+                per_seed[variant].append(dico_metrics(ref, dict(zip(ref["instance_id"], (ID2LABEL[int(v)] for v in pred)))))
+        row = {"analysis": "ORACLE (gold NEG decision used), not a system", "method": key,
+               "n_seeds": len(per_seed["actual"])}
+        for variant, ms in per_seed.items():
+            for k in BOOT_METRICS:
+                vals = np.array([m[k] for m in ms])
+                row[f"{variant}_{k}_mean"], row[f"{variant}_{k}_std"] = vals.mean(), vals.std(ddof=1)
+        for k in BOOT_METRICS:
+            row[f"gain_{k}"] = row[f"oracle_{k}_mean"] - row[f"actual_{k}_mean"]
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def direction_confusion(preds, ref) -> pd.DataFrame:
+    """Paired items only, actual predictions: 3x3 gold x predicted over EQ/FWD/BWD for non-NEG predictions
+    (summed over seeds), plus how many paired items of each gold label were predicted NEG (excluded)."""
+    gold, paired = ref["gold"].to_numpy(), ref["paired"].to_numpy()
+    rows = []
+    for key in R6B_METHODS:
+        m = np.zeros((3, 3), dtype=int)
+        excl = np.zeros(3, dtype=int)
+        for _, p in preds[key]:
+            for g in range(3):
+                sel = paired & (gold == g)
+                excl[g] += int((p[sel] == NEG).sum())
+                m[g] += np.bincount(p[sel & (p != NEG)], minlength=4)[:3]
+        for g in range(3):
+            rows.append({"method": key, "gold": SHORT[g], **{f"pred_{SHORT[j]}": int(m[g, j]) for j in range(3)},
+                         "excluded_pred_NEG": int(excl[g]), "direction_acc": m[g, g] / m[g].sum()})
+    return pd.DataFrame(rows)
+
+
+def write_oracle(orc: pd.DataFrame, dconf: pd.DataFrame, out: Path) -> None:
+    tex = pd.DataFrame({"Method": [METHODS[k]["tex"] for k in orc["method"]]})
+    for k, name in zip(BOOT_METRICS, ["F1", "SoftCons", "HardCons"]):
+        tex[f"{name} actual"] = [f"{100 * m:.2f} $\\pm$ {100 * s:.2f}" for m, s in
+                                 zip(orc[f"actual_{k}_mean"], orc[f"actual_{k}_std"])]
+        tex[f"{name} oracle"] = [f"{100 * m:.2f} $\\pm$ {100 * s:.2f}" for m, s in
+                                 zip(orc[f"oracle_{k}_mean"], orc[f"oracle_{k}_std"])]
+    save_table(tex, out / "oracle_neg", csv_df=orc.round(6), formats={c: str for c in tex.columns},
+               col_align="lcccccc",
+               header_groups=[("", 1), ("Weighted F1", 2), ("SoftCons", 2), ("HardCons", 2)],
+               col_names=["ORACLE analysis, not a system", "actual", "oracle NEG", "actual", "oracle NEG",
+                          "actual", "oracle NEG"])
+    tex = dconf.copy()
+    tex.insert(0, "Method", [METHODS[k]["tex"] for k in tex.pop("method")])
+    save_table(tex, out / "direction_confusion", csv_df=dconf.round(4),
+               formats={"Method": str, "direction_acc": lambda v: f"{100 * v:.1f}"}, col_align="llrrrrr",
+               header_groups=[("", 2), ("predicted (non-NEG only)", 3), ("", 2)],
+               col_names=["Method", "gold", "EQ", "FWD", "BWD", "pred NEG (excluded)", "acc. (\\%)"],
+               escape_headers=False)
+
+
+# ---------------------------------------------------------------- R6b-2 symmetric-inference flips (B2)
+def flip_outcome(gold: int, std: int, sym: int) -> str:
+    """For an item whose sym prediction differs from its std prediction."""
+    if sym == gold:
+        return "wrong->right"
+    return "right->wrong" if std == gold else "wrong->wrong"
+
+
+def sym_flips(preds, ref: pd.DataFrame, pairs: np.ndarray) -> pd.DataFrame:
+    """One row per (item, seed) where B2's sym prediction != its std prediction (stored run predictions)."""
+    gold, twin = ref["gold"].to_numpy(), twin_index(ref, pairs)
+    std, sym = dict(preds["b2_std"]), dict(preds["b2_sym"])
+    rows = []
+    for s in SEEDS:
+        for i in np.flatnonzero(std[s] != sym[s]):
+            t = twin[i]
+            twin_cat = "unpaired (no twin)" if t < 0 else ("twin std = NEG" if std[s][t] == NEG else "twin std != NEG")
+            rows.append({"seed": s, "instance_id": ref["instance_id"].iloc[i], "gold": SHORT[gold[i]],
+                         "std": SHORT[std[s][i]], "sym": SHORT[sym[s][i]], "twin": twin_cat,
+                         "outcome": flip_outcome(gold[i], std[s][i], sym[s][i])})
+    return pd.DataFrame(rows)
+
+
+def _outcome_table(flips: pd.DataFrame, by: list[str]) -> pd.DataFrame:
+    """Flip outcome counts grouped by `by`, largest groups first, with a total row at the end."""
+    outcomes = ["wrong->right", "right->wrong", "wrong->wrong"]
+    t = flips.groupby(by + ["outcome"]).size().unstack(fill_value=0).reindex(columns=outcomes, fill_value=0)
+    t.insert(0, "flips", t.sum(axis=1))
+    t["net_gain"] = t["wrong->right"] - t["right->wrong"]
+    t = t.reset_index().sort_values(["flips", *by], ascending=[False] + [True] * len(by))
+    total = {c: "total" for c in by} | {c: int(t[c].sum()) for c in ["flips", *outcomes, "net_gain"]}
+    return pd.concat([t, pd.DataFrame([total])], ignore_index=True)
+
+
+def write_sym_flips(flips: pd.DataFrame, out: Path) -> None:
+    flips.to_csv(out / "sym_flips_items.csv", index=False)
+    by_pair = _outcome_table(flips, ["std", "sym"])
+    save_table(by_pair, out / "sym_flips_by_pred", col_align="llrrrrr",
+               col_names=["std pred", "sym pred", "flips", r"wrong$\to$right", r"right$\to$wrong", r"wrong$\to$wrong", "net"],
+               escape_headers=False)
+    by_twin = _outcome_table(flips, ["twin"])
+    save_table(by_twin, out / "sym_flips_by_twin", col_align="lrrrrr",
+               col_names=["twin's std prediction", "flips", r"wrong$\to$right", r"right$\to$wrong", r"wrong$\to$wrong", "net"],
+               escape_headers=False)
+
+
+# ---------------------------------------------------------------- R6b-3 EQ -> NEG errors
+def eq_neg_features(preds, ref, feats: pd.DataFrame) -> pd.DataFrame:
+    """Gold-EQ (item, seed) occurrences predicted NEG vs predicted EQ: lexical feature summary per method."""
+    is_eq = (ref["gold"] == LABEL2ID["EQUIVALENCE"]).to_numpy()
+    rows = []
+    for key in R6B_METHODS:
+        for group, target in (("EQ -> NEG (error)", NEG), ("EQ -> EQ (correct)", LABEL2ID["EQUIVALENCE"])):
+            occ = pd.concat([feats[is_eq & (p == target)] for _, p in preds[key]])
+            j = occ["jaccard"]
+            rows.append({"method": key, "group": group, "n_occurrences": len(occ),
+                         "n_items": int(np.any([is_eq & (p == target) for _, p in preds[key]], axis=0).sum()),
+                         "jaccard_mean": j.mean(), "jaccard_median": j.median(), "jaccard_q1": j.quantile(0.25),
+                         "jaccard_q3": j.quantile(0.75), "pct_jaccard_0": 100 * (j == 0).mean(),
+                         "pct_t2_in_t1": 100 * occ["t2_in_t1"].mean(), "pct_t1_in_t2": 100 * occ["t1_in_t2"].mean(),
+                         "pct_same_set": 100 * occ["same_set"].mean(), "abs_len_diff_mean": occ["len_diff"].abs().mean(),
+                         "shared_mean": occ["shared"].mean()})
+    return pd.DataFrame(rows)
+
+
+def eq_neg_examples(preds, ref, feats: pd.DataFrame, n: int = 15, seed: int = 42) -> pd.DataFrame:
+    """n random gold-EQ items that B2 std predicts NEG in >= 1 seed (sample seed 42), with per-method seed counts."""
+    is_eq = (ref["gold"] == LABEL2ID["EQUIVALENCE"]).to_numpy()
+    counts = {k: sum((p == NEG).astype(int) for _, p in preds[k]) for k in R6B_METHODS}
+    cand = np.flatnonzero(is_eq & (counts["b2_std"] >= 1))
+    pick = pd.Series(cand).sample(n=min(n, len(cand)), random_state=seed).to_numpy()
+    df = pd.DataFrame({
+        "instance_id": ref["instance_id"].iloc[pick].to_numpy(), "text1": ref["text1"].iloc[pick].to_numpy(),
+        "text2": ref["text2"].iloc[pick].to_numpy(), "jaccard": feats["jaccard"].iloc[pick].round(3).to_numpy(),
+        "t2_in_t1": feats["t2_in_t1"].iloc[pick].to_numpy(), "t1_in_t2": feats["t1_in_t2"].iloc[pick].to_numpy(),
+        **{f"seeds_pred_NEG_{k}": counts[k][pick] for k in R6B_METHODS}})
+    return df.sort_values(["seeds_pred_NEG_b2_std", "instance_id"], ascending=[False, True]).reset_index(drop=True)
+
+
+def write_eq_neg(feat_tab: pd.DataFrame, examples: pd.DataFrame, out: Path) -> None:
+    tex = pd.DataFrame({
+        "Method": [METHODS[k]["tex"] for k in feat_tab["method"]], "Group": feat_tab["group"],
+        "n": feat_tab["n_occurrences"], "Jaccard median [IQR]": [f"{m:.2f} [{a:.2f}, {b:.2f}]" for m, a, b in
+                                                                 zip(feat_tab["jaccard_median"], feat_tab["jaccard_q1"], feat_tab["jaccard_q3"])],
+        "J=0": feat_tab["pct_jaccard_0"], "t2 in t1": feat_tab["pct_t2_in_t1"], "t1 in t2": feat_tab["pct_t1_in_t2"],
+        "equal": feat_tab["pct_same_set"]})
+    save_table(tex, out / "eq_neg_features", csv_df=feat_tab.round(4),
+               formats={"Method": str, **{c: "{:.1f}" for c in ["J=0", "t2 in t1", "t1 in t2", "equal"]}},
+               col_align="llrcrrrr",
+               col_names=["Method", "Gold EQ predicted", "n (item x seed)", "Jaccard median [IQR]", "\\% J=0",
+                          "\\% t2$\\subseteq$t1", "\\% t1$\\subseteq$t2", "\\% equal sets"], escape_headers=False)
+    examples.to_csv(out / "eq_neg_examples.csv", index=False)
+
+
+# ---------------------------------------------------------------- R6b-4 seed agreement (B2 std)
+def item_error_type(gold: int, wrong_preds: list[int]) -> str:
+    """Error type of an item across the seeds that get it wrong; 'mixed' if the seeds disagree on the type."""
+    types = {error_type(gold, p) for p in wrong_preds}
+    return types.pop() if len(types) == 1 else "mixed"
+
+
+def seed_agreement(preds, ref) -> pd.DataFrame:
+    """Per dev item: B2 std predictions per seed, number of seeds wrong (0-3), item error type."""
+    gold = ref["gold"].to_numpy()
+    runs = dict(preds["b2_std"])
+    p = np.stack([runs[s] for s in SEEDS], axis=1)
+    n_wrong = (p != gold[:, None]).sum(1)
+    types = [item_error_type(g, [int(v) for v in row if v != g]) if k else "" for g, row, k in zip(gold, p, n_wrong)]
+    other = {k: sum((pp != gold).astype(int) for _, pp in preds[k]) for k in ("b2_sym", "js_sym")}
+    return pd.DataFrame({
+        "instance_id": ref["instance_id"], "text1": ref["text1"], "text2": ref["text2"],
+        "gold": [SHORT[g] for g in gold], "paired": ref["paired"],
+        **{f"b2_std_s{s}": [SHORT[v] for v in p[:, i]] for i, s in enumerate(SEEDS)},
+        "n_seeds_wrong": n_wrong, "error_type": types,
+        "n_seeds_wrong_b2_sym": other["b2_sym"], "n_seeds_wrong_js_sym": other["js_sym"]})
+
+
+def write_seed_agreement(sa: pd.DataFrame, feats: pd.DataFrame, out: Path) -> None:
+    by_label = pd.crosstab(sa["gold"], sa["n_seeds_wrong"]).reindex(index=SHORT, columns=range(4), fill_value=0)
+    by_label.columns = [f"wrong_in_{c}" for c in by_label.columns]
+    by_label["items"] = by_label.sum(axis=1)
+    by_label.loc["total"] = by_label.sum()
+    by_label = by_label.reset_index().rename(columns={"index": "gold"})
+    save_table(by_label, out / "seed_agreement_by_label", col_align="lrrrrr",
+               header_groups=[("", 1), ("B2 std seeds wrong", 4), ("", 1)],
+               col_names=["gold", "0", "1", "2", "3", "items"])
+    wrong = sa[sa["n_seeds_wrong"] > 0]
+    by_type = pd.crosstab(wrong["error_type"], wrong["n_seeds_wrong"]) \
+        .reindex(index=[*ERROR_TYPES, "mixed"], columns=[1, 2, 3], fill_value=0)
+    by_type.columns = [f"wrong_in_{c}" for c in by_type.columns]
+    by_type["items"] = by_type.sum(axis=1)
+    by_type.loc["total"] = by_type.sum()
+    by_type = by_type.reset_index().rename(columns={"index": "error_type"})
+    save_table(by_type, out / "seed_agreement_by_error_type", col_align="lrrrr",
+               header_groups=[("", 1), ("B2 std seeds wrong", 3), ("", 1)],
+               col_names=["item error type", "1", "2", "3", "items"])
+    core = sa[sa["n_seeds_wrong"] == len(SEEDS)].copy()
+    core.insert(5, "jaccard", feats.loc[core.index, "jaccard"].round(3))
+    core["same_wrong_pred_all_seeds"] = core[[f"b2_std_s{s}" for s in SEEDS]].nunique(axis=1) == 1
+    core.to_csv(out / "hard_core.csv", index=False)
+
+
+def run_r6b(runs_dir: Path, ref: pd.DataFrame, pairs: np.ndarray, preds, out: Path) -> None:
+    """All R6b items; no training, existing run outputs only."""
+    feats = item_features(ref)
+    write_oracle(oracle_neg(runs_dir, ref, preds), direction_confusion(preds, ref), out)
+    write_sym_flips(sym_flips(preds, ref, pairs), out)
+    write_eq_neg(eq_neg_features(preds, ref, feats), eq_neg_examples(preds, ref, feats), out)
+    write_seed_agreement(seed_agreement(preds, ref), feats, out)
+
+
 # ---------------------------------------------------------------- main
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -624,6 +881,7 @@ def main() -> None:
     plot_lambda_tradeoff(results_dir, out)
     status = write_error_analysis(ref, preds, out, args.force_resample)
     write_bootstrap(paired_bootstrap(preds, ref, pairs, n_boot=args.n_boot), out)
+    run_r6b(runs_dir, ref, pairs, preds, out)
 
     print(f"wrote {len(list(out.iterdir()))} files to {out}/")
     print(f"error_sample.csv: {status['n_sample']} B2-std errors, JS + sym fixes {status['fixed_by_best']}; "

@@ -1,0 +1,14 @@
+std,sym,flips,wrong->right,right->wrong,wrong->wrong,net_gain
+NEG,FWD,10,5,5,0,0
+BWD,NEG,9,1,6,2,-5
+FWD,EQ,9,3,4,2,-1
+FWD,NEG,6,3,3,0,0
+BWD,EQ,5,1,4,0,-3
+EQ,BWD,5,2,3,0,-1
+EQ,NEG,5,2,2,1,0
+EQ,FWD,3,2,1,0,1
+FWD,BWD,2,1,1,0,0
+NEG,BWD,2,2,0,0,2
+BWD,FWD,1,0,0,1,0
+NEG,EQ,1,1,0,0,1
+total,total,58,23,29,6,-6
