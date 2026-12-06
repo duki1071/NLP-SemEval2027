@@ -1,0 +1,51 @@
+{
+  "rule": "Fixed before looking at dev. Among lambdas with all 3 seeds: highest mean validation HardCons (run_summary best_val_std, fold 0, standard inference) over seeds 13, 42, 2027; if tied at 4 decimals, highest mean validation composite 0.5 * (weighted F1 + HardCons) (also compared at 4 decimals); if still tied, the smaller lambda. The selected lambda is used for both JS std and JS + sym rows.",
+  "selected_lambda": 1.0,
+  "per_lambda_validation": [
+    {
+      "lambda": 0.0,
+      "n_seeds": 3,
+      "seeds": [
+        13,
+        42,
+        2027
+      ],
+      "val_hard_cons_mean": 0.84375,
+      "val_composite_mean": 0.839603
+    },
+    {
+      "lambda": 0.1,
+      "n_seeds": 3,
+      "seeds": [
+        13,
+        42,
+        2027
+      ],
+      "val_hard_cons_mean": 0.842448,
+      "val_composite_mean": 0.838093
+    },
+    {
+      "lambda": 0.5,
+      "n_seeds": 3,
+      "seeds": [
+        13,
+        42,
+        2027
+      ],
+      "val_hard_cons_mean": 0.847656,
+      "val_composite_mean": 0.84231
+    },
+    {
+      "lambda": 1.0,
+      "n_seeds": 3,
+      "seeds": [
+        13,
+        42,
+        2027
+      ],
+      "val_hard_cons_mean": 0.847656,
+      "val_composite_mean": 0.843189
+    }
+  ],
+  "uses_dev": false
+}
