@@ -916,6 +916,36 @@ def run_r6b(runs_dir: Path, ref: pd.DataFrame, pairs: np.ndarray, preds, out: Pa
     write_seed_agreement(seed_agreement(preds, ref), feats, out)
 
 
+# ---------------------------------------------------------------- paper export
+EXPORT_SOURCES = ("results", "results/data_stats", "results/analysis", "results/runs/b1_lexlr")
+
+
+def export_paper(dest: Path, root: Path = Path(".")) -> pd.DataFrame:
+    """Copy every LaTeX table (*.tex) to dest/tables/ and every PDF figure to dest/figs/; write a manifest.
+
+    Sources: EXPORT_SOURCES (non-recursive). Raises if two sources share a file name.
+    """
+    import shutil
+    rows = []
+    for src_dir in EXPORT_SOURCES:
+        for path in sorted((root / src_dir).glob("*")):
+            kind = {".tex": "tables", ".pdf": "figs"}.get(path.suffix)
+            if kind and path.is_file():
+                rows.append({"file": f"{kind}/{path.name}", "source": str(Path(src_dir) / path.name)})
+    manifest = pd.DataFrame(rows)
+    dup = manifest[manifest["file"].duplicated(keep=False)]
+    if not dup.empty:
+        raise ValueError(f"export name collision: {dup.to_dict('records')}")
+    for sub in ("tables", "figs"):
+        if (dest / sub).exists():
+            shutil.rmtree(dest / sub)  # exported copies only; regenerated from results/
+        (dest / sub).mkdir(parents=True)
+    for r in manifest.itertuples():
+        shutil.copy2(root / r.source, dest / r.file)
+    manifest.to_csv(dest / "export_manifest.csv", index=False)
+    return manifest
+
+
 # ---------------------------------------------------------------- main
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -924,6 +954,8 @@ def main() -> None:
     ap.add_argument("--out_dir", default="results/analysis")
     ap.add_argument("--n_boot", type=int, default=10_000)
     ap.add_argument("--force_resample", action="store_true", help="rebuild error_sample.csv (drops any tags!)")
+    ap.add_argument("--export", default=None, metavar="DIR",
+                    help="after the analysis, copy all LaTeX tables to DIR/tables/ and PDF figures to DIR/figs/")
     args = ap.parse_args()
 
     runs_dir, results_dir, out = Path(args.runs_dir), Path(args.results_dir), Path(args.out_dir)
@@ -959,6 +991,11 @@ def main() -> None:
     print(f"error_sample.csv: {status['n_sample']} B2-std errors, JS + sym fixes {status['fixed_by_best']}; "
           + (f"{TAGGING_PROTOCOL}; review changed {status['n_changed_in_review']} row(s)" if status["tagged"]
              else "not tagged yet (fill category_a/category_b)"))
+    if args.export:
+        manifest = export_paper(Path(args.export))
+        n_tab = int(manifest["file"].str.startswith("tables/").sum())
+        print(f"exported {n_tab} LaTeX tables and {len(manifest) - n_tab} PDF figures to {args.export} "
+              f"(see {Path(args.export) / 'export_manifest.csv'})")
 
 
 if __name__ == "__main__":

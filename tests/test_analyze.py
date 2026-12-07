@@ -202,3 +202,20 @@ def test_neg_by_lambda_per_seed_matches_aggregate():
         assert g["net_change_NEG"].sum() == agg.loc[lam, "pred_NEG"] - agg.loc["0", "pred_NEG"]
         assert g["net_change_NEG"].sum() == agg.loc[lam, "added_NEG"] - agg.loc[lam, "removed_NEG"]
         assert g["change_NEG_on_paired"].sum() == agg.loc[lam, "NEG_on_paired"] - agg.loc["0", "NEG_on_paired"]
+
+
+def test_export_paper_copies_tables_and_figures(tmp_path):
+    from src.analyze import EXPORT_SOURCES, export_paper
+    root = tmp_path / "repo"
+    for d in EXPORT_SOURCES:
+        (root / d).mkdir(parents=True, exist_ok=True)
+    (root / "results/main_table.tex").write_text("t")
+    (root / "results/analysis/fig_a.pdf").write_bytes(b"%PDF")
+    (root / "results/analysis/fig_a.png").write_bytes(b"png")  # not exported
+    m = export_paper(tmp_path / "paper", root)
+    assert sorted(m["file"]) == ["figs/fig_a.pdf", "tables/main_table.tex"]
+    assert (tmp_path / "paper/tables/main_table.tex").read_text() == "t"
+    assert not (tmp_path / "paper/figs/fig_a.png").exists()
+    (root / "results/data_stats/main_table.tex").write_text("clash")
+    with pytest.raises(ValueError):
+        export_paper(tmp_path / "paper", root)

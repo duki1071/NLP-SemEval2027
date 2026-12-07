@@ -1,0 +1,18 @@
+run,hardware,python,torch,runtime_min,best_epoch,git_commit
+b0_majority,CPU (local),3.13.7,,0.0,,9d788e5
+b0_random_s13,CPU (local),3.13.7,,0.0,,9d788e5
+b0_random_s2027,CPU (local),3.13.7,,0.0,,9d788e5
+b0_random_s42,CPU (local),3.13.7,,0.0,,9d788e5
+b1_lexlr,CPU (local),3.13.7,,0.0,,9d788e5
+js_l0.1_f0_s13,Tesla T4,3.13.16,2.14.1+cu130,4.9,4.0,9d788e5
+js_l0.1_f0_s2027,Tesla T4,3.13.16,2.14.1+cu130,5.0,5.0,9d788e5
+js_l0.1_f0_s42,Tesla T4,3.13.16,2.14.1+cu130,8.2,6.0,9d788e5
+js_l0.5_f0_s13,Tesla T4,3.13.16,2.14.1+cu130,5.4,6.0,9d788e5
+js_l0.5_f0_s2027,Tesla T4,3.13.16,2.14.1+cu130,4.9,4.0,9d788e5
+js_l0.5_f0_s42,Tesla T4,3.13.16,2.14.1+cu130,6.9,4.0,9d788e5
+js_l0_f0_s13,Tesla T4,3.13.16,2.14.1+cu130,3.4,5.0,9d788e5
+js_l0_f0_s2027,Tesla T4,3.13.16,2.14.1+cu130,4.2,5.0,9d788e5
+js_l0_f0_s42,Tesla T4,3.13.16,2.14.1+cu130,5.1,4.0,9d788e5
+js_l1_f0_s13,Tesla T4,3.13.16,2.14.1+cu130,5.9,4.0,9d788e5
+js_l1_f0_s2027,Tesla T4,3.13.16,2.14.1+cu130,6.5,4.0,9d788e5
+js_l1_f0_s42,Tesla T4,3.13.16,2.14.1+cu130,5.5,5.0,9d788e5
