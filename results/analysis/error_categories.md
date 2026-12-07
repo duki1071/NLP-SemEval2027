@@ -1,6 +1,11 @@
 # Error categories for error_sample.csv
 
-Tag each row with exactly one category per annotator (`category_a`, `category_b`), using the names below verbatim. Tag independently, then run `python -m src.analyze`.
+Procedure. `error_sample.csv` holds 50 random B2 std (seed 13) dev errors (sample seed 42). Each row has exactly one category per column, using the names below verbatim:
+
+- The `category_b` column was tagged by an LLM (Claude) using the definitions below.
+- The `category_a` column is the author's review of the LLM tag; this is the final tag used for all counts (`error_tagging_per_category`). The review changed 1 of 50 rows (listed in `error_review_changes.csv`).
+
+The two columns are not independent annotations, so no inter-annotator agreement (e.g. Cohen's kappa) is reported. After editing tags, run `python -m src.analyze`.
 
 Tag the *cause* of the error, not its type. Whether an error crosses the NEG boundary is already computed automatically from the labels (`neg_structure`), so `NEG/entailment boundary` is a fallback for errors where the phrases are related and no more specific cause applies.
 
