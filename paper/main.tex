@@ -1,0 +1,960 @@
+% Team 15 at SemEval-2027 Task 2 -- CSCI 5832 final write-up (ACL template)
+% Skeleton only: section headings, figure/table placement, citations, and
+% %-comments listing what each section should establish and which numbers back it.
+% All prose is to be written by the authors. Numbers in comments are dev-set,
+% x100, mean +/- std over seeds 13/42/2027 unless noted; source file in [brackets].
+% Upload this file, references.bib, and the repo's paper/tables + paper/figs folders
+% into the Overleaf ACL template project (it provides acl.sty and acl_natbib.bst).
+
+\documentclass[11pt]{article}
+\usepackage[final]{acl}   % SemEval papers are not anonymous
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{adjustbox}
+% let LaTeX pack more floats per page
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\dblfloatpagefraction}{0.8}
+% stack floats from the top on float-only pages instead of spreading them out
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{12pt}
+\setlength{\@fpbot}{0pt plus 1fil}
+\makeatother
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{Team 15 at SemEval-2027 Task 2: Direction Is Not the Bottleneck: Symmetric Averaging and Error Analysis for Directionally Consistent NLI}
+% Title format is fixed by SemEval: "<Team> at SemEval-2027 Task 2: <Descriptive Title>"
+% ("at" not "@", no space before the colon).
+
+\author{Kunha Kim \and Jayden Yoon \and Dukhwan Kim \\
+  University of Colorado Boulder \\
+  \texttt{\{kunha.kim, hyyo9279, duki1071\}@colorado.edu}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+% Cover, in order: the task (directional consistency in phrase-level NLI, English track);
+% the system (DeBERTa-v3-base + symmetric test-time averaging; JS consistency loss as a variant);
+% the main numbers (Table 1 rows B2 std vs B2 + sym; JS not distinguishable);
+% the main finding (~70% of errors are NEG-boundary; direction is essentially solved).
+% Mention that code is released (URL).
+
+We describe our system for the English track of SemEval-2027 Task 2 (DiCo-NLI), which asks for the fine-grained inference relation between two short phrases (equivalence, forward or backward entailment, or none of these) and requires the prediction to stay consistent when the two phrases are reversed. Entailment is directional, so a model that learns only whether two phrases are related, rather than which one entails the other, can contradict itself when the pair is reversed. We fine-tune DeBERTa-v3-base and compare two ways of enforcing this consistency, a Jensen--Shannon consistency loss during training and symmetric averaging of both directions at inference, each over three random seeds. Symmetric averaging raises HardCons (the share of reversible pairs predicted correctly in both directions) from 81.7 to 83.8 with no significant change in F1, and the gain holds for every seed, whereas the consistency loss yields no reliable improvement. Our error analysis shows that roughly 70\% of errors concern whether any entailment holds at all, while confusions of direction are rare, and many of these errors involve lexical paraphrases.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction}
+% - Motivation: an entailment label has a direction; reversing a pair should map the label
+%   by sigma (FWD<->BWD, EQ and NEG fixed). Models that only learn "relatedness" violate this.
+% - The task asks for both accuracy (weighted F1) and directional consistency (SoftCons, HardCons).
+% - What we did: baselines, a fine-tuned encoder, and two ways to enforce sigma
+%   (training loss vs. inference-time symmetrization), 3 seeds, paired bootstrap.
+% - Contributions (2-3 bullets in the paper):
+%   (1) symmetric averaging raises HardCons by ~2 points with no F1 change; a JS consistency
+%       loss gives no reliable gain;
+%   (2) error decomposition: ~70% of errors are about whether any entailment holds (NEG),
+%       FWD<->BWD swaps are rare;
+%   (3) analysis of why: lexical paraphrase errors, and the JS loss pushes predictions to NEG.
+% - Code URL: \todo{repo URL or tagged commit}
+
+Natural language inference (NLI) asks whether one text entails another
+\citep{bowman-etal-2015-large}. SemEval-2027 Task 2 poses this question
+for short phrases, a finer granularity than sentences
+\citep{lopez-gazpio-etal-2024-phrasis}. For example, ``a black dog''
+entails ``a dog'', but not vice versa, so reversing the pair should turn
+a forward entailment into a backward one, while equivalence stays
+unchanged. The task therefore evaluates not only label accuracy
+(weighted F1) but also whether the predictions for the two directions
+agree (SoftCons and HardCons) \citep{dico-nli-2027-task}. This is
+harder than it may seem: in a pilot study by the task organizers, even
+models with high accuracy often lost consistency when the pair was
+reversed \citep{apaolaza-larraya-etal-2026-assessing}, so accuracy
+alone cannot show whether a model has learned the direction of
+entailment.
+
+A model that captures only whether two phrases are related, and not
+which one is more specific, can contradict itself by assigning the same
+label to both directions. For instance, it may predict forward
+entailment for both (``a black dog'', ``a dog'') and (``a dog'', ``a
+black dog''), although only the first is correct. The reversal rule can
+be enforced at two points: during training, with a loss that penalizes
+disagreement between the two directions, or at inference, by averaging
+the probabilities of both directions so that the predictions are
+consistent by construction. We fine-tune DeBERTa-v3-base
+\citep{he-etal-2023-debertav3} on the English track and compare both
+approaches against majority and lexical baselines, reporting results
+over three random seeds with paired bootstrap tests
+\citep{berg-kirkpatrick-etal-2012-empirical}. Since the test labels are
+released only after the evaluation phase, we use the official
+development set as a held-out test set and make all model-selection
+decisions on a validation fold split from the training data.
+
+Our main findings are as follows:
+\begin{itemize}
+  \setlength{\itemsep}{0pt}
+  \item Symmetric averaging raises HardCons by about two points with
+  no significant change in F1, and the gain is significant for each of
+  the three seeds. The consistency loss, in contrast, yields no
+  reliable improvement.
+  \item Roughly 70\% of the errors concern whether any entailment holds
+  at all, while confusions between forward and backward entailment are
+  rare. The main bottleneck is therefore deciding whether two phrases
+  stand in an entailment relation, not its direction.
+  \item Many of these errors involve lexical paraphrases that the model
+  fails to recognize. The consistency loss also tends to increase
+  predictions of no entailment, which limits its benefit, since such a
+  prediction on a reversible pair counts as both an error and an
+  inconsistency.
+\end{itemize}
+Our code and results are publicly
+available.\footnote{\url{https://github.com/duki1071/NLP-SemEval2027}}
+
+% =====================================================================
+\section{Task and Data}
+\label{sec:task}
+
+
+% - Cite the task \citep{dico-nli-2027-task} and its pilot study \citep{apaolaza-larraya-etal-2026-assessing};
+%   data derives from PhrasIS \citep{lopez-gazpio-etal-2024-phrasis}. State the language: English (Track 1).
+% - Labels and sigma (a small table or inline): EQ->EQ, FWD->BWD, BWD->FWD, NEG->NEG.
+% - Metrics: weighted F1 over 4 labels; SoftCons = share of reversible pairs whose two predictions
+%   are compatible under sigma; the official scorer counts a NEG prediction on a reversible pair
+%   as inconsistent (evaluation_functions/metrics.py); HardCons = both directions correct.
+% - Data numbers [results/data_stats/label_counts, paired_counts, pairing_check]:
+%   train 3,042 items (EQ 802, FWD 881, BWD 881, NEG 478); dev 660 (174/190/190/106).
+%   Train: 1,282 reversible pairs (both directions present) + 478 unpaired items, all NEG.
+%   Dev: 277 pairs + 106 unpaired, all NEG. "paired <=> non-NEG" holds with 0 exceptions in every split.
+% - Surface cues [lexical_by_label]: for FWD, text1 is ~1.05 tokens longer and contains all of
+%   text2's tokens in 45.4% of train items (42.1% dev); EQ has the LOWEST overlap (Jaccard 0.24
+%   vs 0.41 for FWD/BWD, 0.27 for NEG).
+% - Test labels are released only after the evaluation phase, so dev is our held-out test set.
+
+Each instance in the task is an ordered pair of short phrases
+(text1, text2), and the goal is to predict the inference relation from
+text1 to text2 as one of four labels \citep{dico-nli-2027-task}. The
+data are derived from PhrasIS \citep{lopez-gazpio-etal-2024-phrasis},
+which pairs phrases drawn from image captions and news headlines; we
+participate only in the English track (Track 1), while the other
+tracks cover Spanish, Basque, and mixed-language pairs. Because phrases
+are much shorter than sentences, they isolate small differences, such as
+a single modifier or word that changes the relation, and thus give a
+finer test of how models compose meaning
+\citep{apaolaza-larraya-etal-2026-assessing}. Table~\ref{tab:labels}
+lists the four labels together with the reversal map $\sigma$, which
+gives the expected label once the two phrases are swapped: $\sigma$
+exchanges forward and backward entailment and leaves the other two
+labels unchanged.
+
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{@{}llc@{}}
+    \toprule
+    Label & Relation from text1 to text2 & $\sigma(\cdot)$ \\
+    \midrule
+    EQ  & equivalent                               & EQ  \\
+    FWD & text1 entails text2                      & BWD \\
+    BWD & text2 entails text1                      & FWD \\
+    NEG & none of the above                        & NEG \\
+    \bottomrule
+  \end{tabular}
+  \caption{Labels and their reversal map $\sigma$, which gives the
+  expected label after text1 and text2 are swapped. EQ, FWD, BWD, and NEG
+  abbreviate EQUIVALENCE, FORWARD\_ENTAILMENT, BACKWARD\_ENTAILMENT, and
+  NEGATIVE\_OTHER; NEG covers all remaining relations (e.g., opposite,
+  similar, related, or unrelated phrases).}
+  \label{tab:labels}
+\end{table}
+
+Systems are evaluated with three metrics. Label accuracy is measured by
+weighted F1 over the four labels, i.e., the per-label F1 scores averaged
+with weights proportional to each label's frequency, while consistency
+is measured with $\sigma$. The two consistency metrics are computed only
+over \emph{reversible pairs}: two instances whose phrases appear in
+opposite order and which are linked to each other in the gold file.
+SoftCons is the fraction of reversible pairs whose two predictions are
+compatible under $\sigma$, that is, $\hat{y}_2 = \sigma(\hat{y}_1)$,
+regardless of the gold labels. However, the official scorer counts a
+pair as inconsistent whenever either prediction is NEG, even when both
+are, so a system can fall short of full SoftCons even if all its
+predictions obey $\sigma$; this rule shapes our analysis in
+Section~\ref{sec:analysis}. HardCons is the stricter fraction of
+reversible pairs for which both predictions are correct, so it can
+never exceed SoftCons. Since there is no single official ranking metric,
+we report all three.
+
+Turning to the data, the training and development sets contain 3,042
+and 660 instances, respectively, with nearly identical label
+distributions: about 26\% EQ, 29\% each for FWD and BWD, and 16\% NEG
+(exact counts are given in Appendix~\ref{app:data}). Every EQ, FWD, and
+BWD instance appears together with its reversed counterpart, yielding
+1,282 reversible pairs in the training set and 277 in the development
+set. NEG instances, by contrast, never have a counterpart, so in every
+split an instance has a reversed partner if and only if its label is
+not NEG. Applied to test inputs, this structure would reveal whether an
+instance is NEG without any language understanding; since it is an
+artifact of how the data were constructed and may not hold for the
+official test set, our systems do not use it, and we examine it only as
+an analysis tool in Section~\ref{sec:analysis}.
+
+Beyond this structural artifact, the phrases themselves carry surface
+cues to direction. For FWD instances, text1 is on average about one
+token longer than text2, and in 45\% of the training instances every
+token of text2 also appears in text1; BWD mirrors this pattern.
+Counterintuitively, EQ pairs have the lowest lexical overlap of all
+labels, with a mean Jaccard similarity between the token sets of 0.24,
+compared with 0.41 for FWD and BWD, suggesting that many equivalent
+phrases are paraphrases in different words. These observations motivate
+our lexical baseline (Section~\ref{sec:system}), and we return to the
+relation between model errors and lexical overlap in
+Section~\ref{sec:analysis}; detailed statistics are given in
+Appendix~\ref{app:data}.
+
+% =====================================================================
+\section{Related Work}
+% - NLI benchmarks: \citet{bowman-etal-2015-large}, \citet{williams-etal-2018-broad}.
+% - Phrase-level / fine-grained inference: \citet{lopez-gazpio-etal-2024-phrasis};
+%   directional coherence evaluation: \citet{apaolaza-larraya-etal-2026-assessing}.
+% - Logical consistency of NLI models and consistency-based training:
+%   \citet{minervini-riedel-2018-adversarially}, \citet{li-etal-2019-logic},
+%   \citet{jang-etal-2021-accurate}, \citet{wu-last-2025-transitive}.
+% - Distinguish from the "reversal curse" \citep{berglund-etal-2024-reversal}: that is factual
+%   recall from training data; here both phrases are in the input (the task page says so too).
+% - Encoder: \citet{he-etal-2023-debertav3}. Significance testing: \citet{berg-kirkpatrick-etal-2012-empirical}.
+
+Standard NLI benchmarks such as SNLI \citep{bowman-etal-2015-large}
+and MNLI \citep{williams-etal-2018-broad} judge entailment between two
+sentences. PhrasIS \citep{lopez-gazpio-etal-2024-phrasis} narrows the
+problem to phrases, filling the gap between word- and sentence-level
+resources and allowing a finer analysis of how meaning is composed.
+Using this data, the task organizers evaluated whether predictions stay
+consistent when the direction of inference is reversed and found that
+models often lose consistency, which they attributed to reliance on
+surface pattern matching rather than genuine composition
+\citep{apaolaza-larraya-etal-2026-assessing}. Our analysis
+(Section~\ref{sec:analysis}) suggests a somewhat different picture in
+our setting: the accuracy of our fine-tuned model changes little across
+levels of lexical overlap (from 78\% to 84\%), unlike that of a lexical
+baseline (from 38\% to 75\%), and most of its remaining errors concern
+whether any entailment holds at all.
+
+
+Beyond accuracy, several studies have shown that accurate models can
+still make inconsistent predictions. \citet{jang-etal-2021-accurate}
+showed that pretrained language models often give different predictions
+for semantically equivalent inputs, and \citet{wu-last-2025-transitive}
+tested the self-consistency of NLI models against transitivity rules
+without gold labels, much as SoftCons ignores the gold labels, finding
+inconsistencies even in state-of-the-art models. Other work injects
+logical rules into training: \citet{minervini-riedel-2018-adversarially}
+regularized NLI models with adversarial examples that violate such
+rules, which greatly reduced rule violations but did not always improve
+accuracy, and \citet{li-etal-2019-logic} compiled rules such as symmetry
+and transitivity into differentiable losses. Our consistency loss
+belongs to this line of work, whereas symmetric averaging enforces the
+reversal rule at inference time by construction, without any training.
+While \citet{li-etal-2019-logic} improved both accuracy and consistency
+by enforcing such rules, in our setting only the inference-time method
+gave a reliable gain. One possible reason is that our training data
+already contain both directions of every reversible pair with gold
+labels, so the consistency loss may add little supervision beyond
+cross-entropy, whereas \citet{li-etal-2019-logic} also applied their
+constraints to unlabeled examples.
+
+A related but distinct phenomenon is the reversal curse
+\citep{berglund-etal-2024-reversal}: language models trained on
+statements of the form ``A is B'' often fail to infer ``B is A''; for
+example, a model that learned a description of a person may be unable
+to name that person when given only the description. Our setting
+differs in that both phrases are given in the input, so the problem is
+not recalling knowledge stored in the model's parameters but judging a
+relation between two given texts; indeed, \citet{berglund-etal-2024-reversal}
+note that models can infer the reverse when ``A is B'' appears in
+context. The task description likewise states that DiCo-NLI is not a
+test of this kind of factual reversal \citep{dico-nli-2027-task}.
+% =====================================================================
+\section{System Overview}
+\label{sec:system}
+% - Baselines: B0 majority / uniform random; B1 multinomial logistic regression on 5 lexical
+%   features (Jaccard, length difference, two token-subset flags, shared-token count).
+% - B2: DeBERTa-v3-base cross-encoder, input (text1, text2), 4-way head, cross-entropy with
+%   class weights and label smoothing 0.05.
+% - Symmetric averaging (+sym), inference only: p_sym(y | P,H) = 1/2 [ p(y | P,H) + p(sigma(y) | H,P) ];
+%   the prediction for (H,P) is then sigma of the prediction for (P,H), so non-NEG pairs are always
+%   consistent. Uses only the input text, never reverse_pair_id.
+% - JS consistency loss: L = CE(p(.|P,H), y) + lambda * JS( p(.|P,H), sigma . p(.|H,P) ).
+%   Give both equations in the paper.
+
+This section describes our baselines, our base model, and two ways of
+enforcing consistency. The simplest baselines (B0) are a majority
+baseline, which always predicts the most frequent training label, and a
+uniform random baseline, which picks one of the four labels at random;
+they serve as lower bounds. Our lexical baseline (B1) is a multinomial
+logistic regression over five word-level features: the Jaccard
+similarity of the two token sets, the difference in token length, two
+binary flags indicating whether all tokens of text2 appear in text1 and
+vice versa, and the number of shared tokens. These features encode the
+surface cues described in Section~\ref{sec:task}, and since the two
+containment flags swap when the phrases are reversed, B1 can capture
+direction from the surface alone; it thus shows how far surface cues go
+without any model of meaning.
+
+Our base model (B2) fine-tunes DeBERTa-v3-base
+\citep{he-etal-2023-debertav3} as a cross-encoder: the two phrases are
+concatenated into a single input, text1 and text2 separated by a
+separator token, so that the model attends across both phrases, and a
+classification layer over the first token's representation predicts
+one of the four labels. We train it with cross-entropy, using class
+weights inversely proportional to label frequency to offset the
+smaller share of NEG instances, and label smoothing of 0.05. Because the
+training data contain both directions of every reversible pair with
+their gold labels, B2 already sees both directions during training;
+however, nothing in its objective ties the two predictions together, so
+they need not agree under $\sigma$. The two methods below make this link
+explicit, one during training and one at inference.
+
+The training-time method, which we call the consistency loss, also
+feeds the model the swapped input $(t_2, t_1)$ for each training
+instance $(t_1, t_2)$, where $t_1$ and $t_2$ denote text1 and text2,
+and penalizes disagreement between the two predicted distributions.
+To compare them, we apply $\sigma$ to the distribution of the swapped
+input by permuting its labels, $(\sigma \circ p)(y) = p(\sigma(y))$,
+which exchanges the probabilities of FWD and BWD. The total loss adds
+to the cross-entropy on the original direction a Jensen--Shannon
+divergence between the two aligned distributions, weighted by
+$\lambda$:
+\begin{equation}
+\begin{split}
+\mathcal{L} = {} & \mathrm{CE}\big(p(\cdot \mid t_1, t_2),\, y\big) \\
+& + \lambda\, \mathrm{JS}\big(p(\cdot \mid t_1, t_2) \,\big\|\,
+(\sigma \circ p)(\cdot \mid t_2, t_1)\big).
+\end{split}
+\label{eq:js}
+\end{equation}
+We use the Jensen--Shannon divergence rather than the KL divergence
+because it is symmetric and bounded, so neither direction is treated
+as the reference, and setting $\lambda = 0$ recovers B2. The loss is
+applied to every training instance, including NEG instances whose
+reversed counterpart does not appear in the data, and $\lambda$ is
+selected on the validation fold (Section~\ref{sec:setup}).
+
+In contrast, symmetric averaging operates only at inference and leaves
+the trained model unchanged. For each input, it runs the model on both
+the original and the swapped order, aligns the second distribution with
+$\sigma$, averages the two, and predicts the highest-scoring label:
+\begin{equation}
+\begin{split}
+q(y \mid t_1, t_2) &= \tfrac{1}{2}\big[\, p(y \mid t_1, t_2) \\
+&\qquad + (\sigma \circ p)(y \mid t_2, t_1) \,\big], \\
+\hat{y} &= \arg\max_{y} q(y \mid t_1, t_2).
+\end{split}
+\label{eq:sym}
+\end{equation}
+Because applying $\sigma$ twice gives back the original label, the
+swapped input receives the same scores with its labels permuted,
+$q(y \mid t_2, t_1) = q(\sigma(y) \mid t_1, t_2)$, so its prediction is
+always $\sigma(\hat{y})$ and the two predictions agree under $\sigma$
+by construction, without any training. The one exception is
+$\hat{y} = \mathrm{NEG}$: both predictions are then NEG, which the
+official scorer counts as inconsistent (Section~\ref{sec:task}), so
+SoftCons can still fall short of 100. The method uses only the input
+text and no pairing information from the data, so it applies directly
+to test inputs, at the cost of doubling inference time. We apply it to
+both B2 and the consistency-loss model and mark the results with
+``+sym'' in our tables and figures.
+
+% =====================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+
+% - Split: StratifiedGroupKFold (5 folds, seed 42), grouped by reverse pair, so both directions
+%   stay in one fold; fold 0 = validation (608 items, 256 pairs), folds 1-4 = training (2,434).
+%   Dev never used for tuning or selection.
+% - Training: AdamW lr 2e-5, weight decay 0.01, batch 16, 6 epochs, cosine schedule with 10% warmup,
+%   gradient clipping 1.0, max length 128. Checkpoint = best 0.5*(F1 + HardCons) on validation.
+% - Grid: lambda in {0, 0.1, 0.5, 1} x seeds {13, 42, 2027}; one Tesla T4, 3.4-8.2 min per run.
+% - Lambda rule fixed before looking at dev: highest mean validation HardCons; tie at 4 decimals
+%   -> higher validation composite; still tied -> smaller lambda. 0.5 and 1 tied at 84.77;
+%   composite 84.32 vs 84.23 -> lambda = 1 [results/lambda_selection.json].
+% - B1: C in {0.01, 0.1, 1, 10} tuned on fold 0 -> C = 1.
+% - All numbers from the official scorer; mean +/- sample std over 3 seeds; paired bootstrap
+%   over dev (10,000 resamples; items for F1, reversible pairs for SoftCons/HardCons).
+
+We split the training data into five folds with stratified group
+$k$-fold (seed 42), grouping the two instances of each reversible pair
+so that both directions always fall in the same fold; otherwise a model
+that had learned one direction could trivially predict the other. Fold~0
+serves as our validation set (608 instances, 256 reversible pairs), and
+the remaining four folds (2,434 instances) are used for training. All
+selection decisions, namely checkpoints, $\lambda$, and the
+regularization strength of B1, are made on the validation fold; the
+development set is used only for the final evaluation.
+
+Table~\ref{tab:setup} lists the training settings. Each neural run
+trains for six epochs, and we keep the checkpoint with the highest
+$\tfrac12$(F1 + HardCons) on the validation fold under standard
+inference. We train every $\lambda \in \{0, 0.1, 0.5, 1\}$ with three
+seeds (13, 42, and 2027), giving 12 runs, where $\lambda = 0$
+corresponds to B2; each run takes 3.4--8.2 minutes on a single NVIDIA
+T4 GPU. For B1, we choose the inverse regularization strength $C$ from
+$\{0.01, 0.1, 1, 10\}$ on the validation fold, which selects $C = 1$.
+
+We fixed the rule for choosing $\lambda$ before looking at any
+development results: we take the $\lambda$ with the highest mean
+validation HardCons across seeds, break ties at four decimal places by
+the mean validation $\tfrac12$(F1 + HardCons), and break any remaining
+tie in favor of the smaller $\lambda$. The values $\lambda = 0.5$ and
+$\lambda = 1$ tied at 84.77, and the second criterion selected
+$\lambda = 1$ (84.32 versus 84.23). The validation fold therefore barely
+distinguishes between the candidate values, a limitation we return to
+at the end of the paper.
+
+All scores are computed with the official scorer, and we report the
+mean and sample standard deviation over the three seeds. To compare two
+methods, we use a paired bootstrap on the development set
+\citep{berg-kirkpatrick-etal-2012-empirical} with 10,000 resamples and
+95\% percentile intervals, computed separately for each seed. F1
+resamples instances, whereas SoftCons and HardCons resample reversible
+pairs, since both metrics are defined over pairs.
+
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Setting & Value \\
+    \midrule
+    Encoder             & DeBERTa-v3-base \\
+    Optimizer           & AdamW, lr $2\times10^{-5}$, weight decay 0.01 \\
+    Schedule            & cosine, 10\% linear warmup \\
+    Batch size / epochs & 16 / 6 \\
+    Max.\ input length  & 128 tokens \\
+    Gradient clipping   & 1.0 \\
+    Label smoothing     & 0.05 \\
+    Class weights       & inverse label frequency \\
+    Checkpoint          & best $\tfrac12$(F1 + HardCons) on validation \\
+    $\lambda$ grid      & \{0, 0.1, 0.5, 1\}; selected $\lambda = 1$ \\
+    Seeds               & 13, 42, 2027 \\
+    B1 regularization   & $C \in \{0.01, 0.1, 1, 10\}$; selected $C = 1$ \\
+    Hardware            & one NVIDIA T4; 3.4--8.2 min per run \\
+    \bottomrule
+  \end{tabular}
+  \caption{Training and model-selection settings. All choices were made
+  on validation fold~0; the development set was used only for the final
+  evaluation.}
+  \label{tab:setup}
+\end{table}
+% =====================================================================
+\section{Results}
+\label{sec:results}
+% Table~\ref{tab:main} [main_table]:
+%   B0 majority 12.87 / 0.00 / 0.00; random 26.47+-0.78 / 18.41+-2.37 / 6.50+-0.63
+%   B1 53.80 / 81.95 / 57.04
+%   B2 81.86+-0.75 / 87.00+-1.44 / 81.71+-0.55;  B2+sym 81.60+-1.09 / 90.73+-1.04 / 83.75+-0.63
+%   JS 82.37+-1.16 / 87.61+-0.21 / 82.43+-0.91;  JS+sym 82.20+-1.10 / 90.01+-0.75 / 83.63+-1.27
+%   (organizers' pilot DeBERTa-v3-base: 75 / 84 / 79, different setup -- mention only as context)
+% Figure~\ref{fig:bootstrap} [bootstrap_ci]:
+%   B2+sym vs B2: dSoftCons +3.97 / +4.33 / +2.89, dHardCons +1.81 / +2.17 / +2.17 (all 6 CIs exclude 0);
+%   dF1 CIs all include 0.
+%   JS+sym vs B2+sym: 1 of 9 CIs excludes 0 (F1, seed 42, +2.79) and does not recur.
+% Key sentence to support: symmetrization changes consistency, not accuracy
+%   (confusion diagonals 413/491/495/216 vs 412/490/490/217 [fig_confusion, appendix]).
+
+
+Table~\ref{tab:main} reports results on the development set, averaged
+over three seeds. The majority baseline reaches an F1 of 12.9; because
+it predicts FWD for every instance, the two predictions of a reversible
+pair can never agree under $\sigma$, so both SoftCons and HardCons are
+zero, which illustrates why the three metrics must be read together.
+The lexical baseline (B1) raises F1 to 53.8 and reaches a notably high
+SoftCons of 82.0: since its two containment features swap when the
+phrases are reversed, it captures direction consistently from surface
+cues alone. Its HardCons of 57.0, however, shows that these consistent
+predictions are often wrong. B2 outperforms B1 by a wide margin on all
+three metrics, with an F1 of 81.9, a SoftCons of 87.0, and a HardCons of
+81.7, yet 13\% of its reversible pairs remain inconsistent, which the
+methods in the next paragraph target.
+
+
+\input{tables/main_table.tex}   % already a table float with \label{tab:main}
+
+Of the two methods for enforcing consistency, symmetric averaging gives
+a clear gain: applied to B2, it raises SoftCons from 87.0 to 90.7 and
+HardCons from 81.7 to 83.8, while F1 stays essentially unchanged (81.9
+versus 81.6). The paired bootstrap in Figure~\ref{fig:bootstrap}
+confirms this pattern for every seed: the 95\% confidence intervals for
+the gains in SoftCons and HardCons exclude zero for all three seeds,
+whereas those for the change in F1 all include zero. The consistency
+loss, in contrast, improves on B2 only slightly (by 0.5 in F1, 0.6 in
+SoftCons, and 0.7 in HardCons), and each difference lies within one
+seed standard deviation. Combined with symmetric averaging, it fares no
+better: compared with B2 + sym, only one of nine confidence intervals
+excludes zero (F1 for seed 42), and the effect does not recur for the
+other seeds. Enforcing consistency therefore pays off reliably only at
+inference time.
+
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig_bootstrap_ci.pdf}
+  \caption{Paired bootstrap 95\% confidence intervals for the difference
+in each metric on the development set (10,000 resamples), computed
+separately for each seed. F1 resamples instances, and SoftCons and
+HardCons resample reversible pairs. Comparisons: B2 + sym versus B2, and
+JS + sym versus B2 + sym; an interval that excludes zero indicates a
+significant difference.}
+  \label{fig:bootstrap}
+\end{figure*}
+
+Symmetric averaging changes consistency rather than accuracy: the
+confusion matrices of B2 and B2 + sym are nearly identical
+(Figure~\ref{fig:confusion} in Appendix~\ref{app:results}). We explain
+in Section~\ref{sec:analysis} how HardCons can rise while F1 stays the
+same.
+% =====================================================================
+\section{Analysis}
+\label{sec:analysis}
+% 7.1 Where the remaining inconsistency is. Figure~\ref{fig:pairs} [pair_breakdown_summary]:
+%   B2 std: 87.0% consistent; NEG-NEG 7.6%, NEG+non-NEG 2.6%, EQ+FWD/BWD 2.4%, FWD-FWD/BWD-BWD 0.4%.
+%   B2+sym: 90.7% consistent; every remaining inconsistent pair is NEG-NEG (9.3%).
+%   B1: 81.9% consistent, NEG-NEG 17.7%.
+% 7.2 Error decomposition. Table~\ref{tab:oracle} [oracle_neg, neg_structure, direction_confusion]:
+%   NEG-boundary share of all errors: B1 54.4%, B2 68.5%, B2+sym 68.7%, JS+sym 70.6%.
+%   Oracle NEG decision: B2 F1 81.86 -> 91.81, HardCons 81.71 -> 87.73; B2+sym HardCons 83.75 -> 90.61.
+%   FWD<->BWD swaps: 4-6 (summed over 3 seeds). Remaining errors are EQ vs FWD/BWD.
+%   Note: the oracle equals a rule on test-input pairing structure (paired <=> non-NEG);
+%   we report it as an analysis, not a system, and do not use it.
+% 7.3 Why symmetrization helps HardCons but not F1 [sym_flips_by_twin]:
+%   58 of 1,980 item-seed predictions flip (2.9%); 23 wrong->right, 29 right->wrong.
+%   HardCons is an AND over the pair: resolving a split pair can only help it
+%   (+17 pairs, 679 -> 696 summed over seeds). When the twin's std prediction is NEG,
+%   0 of 14 flips help and 11 hurt (pulled into NEG-NEG).
+% 7.4 What the JS loss does [neg_by_lambda, neg_by_lambda_per_seed]:
+%   NEG predictions 364 (lambda 0) -> 390 (lambda 1), gold 318; 61 added (24 correct), 35 removed;
+%   NEG on paired items 148 -> 164. More NEG in 8 of 9 (lambda, seed) cells; size varies (+1 to +21).
+%   EQ predictions fall (522 -> 504), so it is not a shift to all sigma-fixed labels.
+%   Possible mechanism (hypothesis only): NEG items are unpaired in training, so the swapped-input
+%   term adds a NEG signal for that class alone. Not tested.
+% 7.5 Surface overlap [jaccard_quartile_accuracy, fig_jaccard_quartile]:
+%   accuracy by Jaccard quartile: B1 38.4 -> 75.0; B2 78.3 -> 83.6 (nearly flat).
+%   EQ->NEG errors [eq_neg_features]: higher overlap than correct EQ (median Jaccard 0.25 vs 0.17),
+%   no token containment; pattern "same frame, one word swapped" (police crackdown / police violence).
+% 7.6 Error categories (n = 50, LLM-tagged, author-reviewed, 1 changed) [error_tagging_per_category]:
+%   lexical paraphrase 18 (36%), world knowledge 7, function-word convention 7, NEG boundary 7,
+%   suspected annotation noise 5 (10%), modifier/specificity 3, morphology 2, other 1.
+%   JS+sym (seed 13) fixes 12/50: 5/7 NEG boundary, 4/18 paraphrase, 1/7 world knowledge.
+%   Errors are systematic: 89 of 155 ever-wrong items are wrong in all 3 seeds [seed_agreement].
+
+This section examines why the results in Section~\ref{sec:results}
+arise: where the remaining inconsistency lies, what the errors consist
+of, and what each consistency method changes.
+
+\paragraph{Where the remaining inconsistency lies.}
+Of B2's predictions on reversible pairs, 13\% are inconsistent, and
+more than half of these are pairs predicted as NEG in both directions
+(7.6\% of all pairs; Figure~\ref{fig:pairs}). The rest consist of pairs
+with NEG in only one direction (2.6\%), pairs mixing EQ with FWD or BWD
+(2.4\%), and pairs with FWD or BWD in both directions (0.4\%); the last
+type, the classic directional error, is thus rare. Symmetric averaging
+removes every inconsistency of the non-NEG kinds, as expected from its
+construction (Section~\ref{sec:system}), leaving only NEG--NEG pairs,
+whose share in fact grows to 9.3\%; we return to this increase in our
+analysis of symmetric averaging below. The remaining inconsistency
+thus stems from the decision about NEG rather than from direction, and
+we next ask whether the same holds for errors in general.
+
+
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figs/fig_pair_breakdown.pdf}
+  \caption{Predictions on the development set's reversible pairs, by
+type: consistent pairs and four types of inconsistency (NEG in both
+directions, NEG in one direction, EQ mixed with FWD or BWD, and FWD or
+BWD in both directions). Neural systems are averaged over three seeds.
+Under symmetric averaging, only NEG--NEG pairs remain inconsistent.}
+    \label{fig:pairs}
+\end{figure}
+
+\paragraph{Error decomposition.}
+To see whether the same holds for errors in general, we divide errors
+into two kinds: \emph{NEG-boundary errors}, which misjudge whether any
+entailment holds (predicting NEG for a paired instance or a non-NEG label for an
+unpaired one, since every paired instance is non-NEG and every unpaired
+one is NEG; Section~\ref{sec:task}), and errors that
+correctly detect an entailment relation but assign the wrong one of
+EQ, FWD, and BWD. NEG-boundary errors account for 68.5\% of B2's errors,
+and this share barely changes with symmetric averaging (68.7\%) or with
+the consistency loss and symmetric averaging combined (70.6\%); even for
+B1 it is 54.4\% (Table~\ref{tab:negstruct} in Appendix~\ref{app:analysis}).
+To measure how much this decision matters, we run an oracle analysis
+that replaces only the NEG decision with the gold one: unpaired
+instances receive NEG, and paired instances receive whichever of EQ,
+FWD, and BWD the model scores highest. As Table~\ref{tab:oracle} shows,
+this raises B2's F1 from 81.9 to 91.8 and its HardCons from 81.7 to
+87.7, and lifts B2 + sym to a HardCons of 90.6 and a SoftCons of 100.
+Once the NEG decision is fixed, nearly all remaining errors are
+confusions between EQ and FWD or BWD, whereas swaps between FWD and BWD occur only 10 to 12 times among the
+1,140 FWD and BWD instances across the three seeds (about 1\%)
+(Table~\ref{tab:dirconf}); direction itself is thus essentially solved.
+Because the oracle relies only on the pairing structure of the input
+described in Section~\ref{sec:task}, it could be implemented on test
+inputs, but as that structure is an artifact of how the data were
+built, we use it solely as an analysis tool and not as a system.
+
+\begin{table*}[t]
+  \centering
+  \resizebox{\textwidth}{!}{\input{tables/oracle_neg.tex}}
+  \caption{Oracle analysis that replaces only the NEG decision with the
+gold one: unpaired instances receive NEG, and paired instances receive
+the highest-scoring of EQ, FWD, and BWD (development set, mean over
+three seeds). The oracle relies on the pairing structure of the data
+and serves as an analysis, not as a system.}
+    \label{tab:oracle}
+\end{table*}
+% Optional in main text if space allows (else appendix):
+% \begin{figure}[t] \centering
+%   \includegraphics[width=\linewidth]{figs/fig_jaccard_quartile.pdf}
+%   \caption{\todo{caption}} \label{fig:jaccard} \end{figure}
+
+
+
+\paragraph{Why symmetric averaging helps HardCons.}
+We now return to the question raised in Section~\ref{sec:results}: how
+symmetric averaging can raise HardCons while leaving F1 essentially
+unchanged. Summed over the three seeds, it changes only 58 of the 1,980
+predictions on the development set (2.9\%; Table~\ref{tab:flips}): 23
+turn an error into a correct prediction, 29 turn a correct prediction
+into an error, and the remaining 6 replace one wrong label with
+another, so F1 stays flat or drops slightly. HardCons, however, counts
+a reversible pair only if both of its predictions are correct, so a
+pair with only one correct prediction already counts as a failure. When
+symmetric averaging makes such a pair agree under $\sigma$, both
+predictions become either correct, which adds the pair, or wrong, which
+leaves HardCons unchanged. As a result, the number of pairs satisfying
+HardCons rises from 679 to 696, even though slightly more individual
+predictions are lost than gained. The same mechanism has a downside
+when the reversed instance was predicted NEG under standard inference:
+averaging then pulls the prediction toward NEG, and of the 14 flips in
+these cases, none fixes an error while 11 turn a correct prediction into
+an error. These flips turn pairs with NEG in one direction into NEG--NEG
+pairs, which explains the increase in NEG--NEG pairs noted above.
+Symmetric averaging thus resolves disagreements between the two
+directions, but it cannot correct a wrong NEG decision and can even
+spread it to the reversed instance, which again points to the NEG
+decision as the main bottleneck.
+
+
+
+\paragraph{What the consistency loss changes.}
+Whereas symmetric averaging acts only at inference, the consistency loss
+changes the trained model itself, and its most visible effect is an
+increase in NEG predictions. Summed over the three seeds, the number of
+NEG predictions rises from 364 with $\lambda = 0$ to 390 with
+$\lambda = 1$, moving further above the 318 gold NEG instances. Most of
+this shift goes in the wrong direction: of the 61 predictions newly
+changed to NEG, only 24 are correct, while 14 of the 35 predictions that
+leave NEG were correct, so NEG predictions on paired instances, all of
+which are errors, increase from 148 to 164. The increase is not
+confined to a single run: compared with $\lambda = 0$ under the same
+seed, NEG predictions increase in 8 of the 9 combinations of
+$\lambda > 0$ and seed, although the size varies widely (from 1 to 21;
+Table~\ref{tab:negbylambda}). Nor is it a general shift toward the
+labels that $\sigma$ leaves unchanged, since EQ predictions decrease
+from 522 to 504. One possible explanation, which we have not tested,
+lies in the training data: for a paired instance, the swapped input is
+itself a labeled training instance, so the consistency term adds little
+beyond cross-entropy, whereas for an unpaired NEG instance the swapped
+input has no label, and the term pulls its prediction toward NEG, an
+extra signal that only the NEG class receives. Whatever the cause, each
+additional NEG prediction on a paired instance counts as both an error
+and an inconsistency, which offsets the gains of the loss and helps
+explain why it brings no reliable improvement
+(Section~\ref{sec:results}).
+
+\paragraph{Lexical overlap.}
+Since the NEG decision remains the bottleneck for both methods, we next
+ask what makes it difficult, beginning with whether our model relies on
+surface pattern matching, as the task organizers suggested for the
+models they evaluated \citep{apaolaza-larraya-etal-2026-assessing}.
+When the development instances are divided into quartiles by the
+Jaccard similarity of their two phrases, the accuracy of B1 varies
+widely, from 38.4\% in the lowest-overlap quartile to 75.0\% in the
+highest, whereas that of B2 stays nearly flat, from 78.3\% to 83.6\%
+(Figure~\ref{fig:jaccard} in Appendix~\ref{app:analysis}). Low overlap
+thus explains the errors of the lexical baseline far better than those
+of B2. In fact, B2's errors on EQ instances predicted as NEG show the
+opposite pattern: compared with correctly predicted EQ instances, their
+two phrases overlap more (median Jaccard similarity 0.25 versus 0.17),
+share more tokens (1.5 versus 1.1 on average), and are closer in length
+(a mean difference of 0.6 versus 1.5 tokens), yet neither phrase ever
+contains all the tokens of the other (Table~\ref{tab:eqneg}); the same
+pattern holds with symmetric averaging and the consistency loss.
+Typically, the two phrases follow the same frame but differ in a
+content word, as in ``A orange and white cat'' and ``A ginger and white
+cat''. B2's remaining errors therefore do not stem from low surface
+overlap; at least for these errors, the difficulty lies in judging
+whether the differing words preserve the meaning, which we examine
+across all error types next.
+
+
+\paragraph{Error categories.}
+To characterize the remaining errors more broadly, we randomly sampled
+50 of the development errors made by B2 (seed~13, standard inference)
+and assigned each to one of a predefined set of categories; the tags
+were first produced by an LLM and then reviewed by one of the authors,
+who changed one of them (Table~\ref{tab:errors}). The most common
+category is lexical paraphrase (18 errors, 36\%), in which the two
+phrases express the same or a closely related meaning in different
+words, followed by world knowledge, function-word and preposition
+conventions, and the NEG boundary, where related phrases that stand in
+no entailment relation are mistaken for an entailment (7 errors each).
+These categories cut across the NEG bottleneck identified above: B2
+predicts NEG for 12 of the 18 paraphrase errors, and overall 37 of the
+50 errors involve the NEG decision, although only 7 fall into the
+NEG-boundary category. A further 5 errors (10\%) have gold labels that
+we consider questionable, which places the attainable score below 100.
+The consistency loss combined with symmetric averaging, with the same
+seed, fixes 12 of the 50 errors, including 5 of the 7 NEG-boundary
+errors, in line with its tendency to predict NEG, but only 4 of the 18
+paraphrase errors and 1 of the 7 world-knowledge errors. Although these
+counts are small, they suggest that enforcing consistency can settle
+some NEG decisions but rarely supplies the lexical or world knowledge
+that most errors require. The errors are also largely systematic: of
+the 155 development instances that B2 gets wrong under at least one
+seed, 89 are wrong under all three, as are 38 of the 54 paired instances whose errors are all NEG
+predictions (Table~\ref{tab:seedagree}). The remaining
+errors therefore appear to reflect knowledge the model lacks,
+especially about lexical paraphrase, rather than instability across
+training runs.
+
+
+
+
+\begin{table}[t]
+  \centering
+  \resizebox{\linewidth}{!}{\input{tables/error_tagging_per_category.tex}}
+  \caption{Categories of 50 randomly sampled development errors of B2
+(seed 13, standard inference), first tagged by an LLM and then reviewed
+by an author, with the number of errors in each category fixed by the
+consistency loss combined with symmetric averaging (same seed).}
+    \label{tab:errors}
+\end{table}
+% =====================================================================
+\section{Conclusion}
+% Restate the 3 findings in one paragraph; one line of future work
+% (handling the NEG decision and lexical paraphrase; testing the JS/NEG hypothesis).
+We studied directional consistency in the English track of DiCo-NLI by
+fine-tuning DeBERTa-v3-base and comparing two ways of enforcing the
+reversal rule: a consistency loss during training and symmetric
+averaging at inference, evaluated over three seeds with paired
+bootstrap tests. Symmetric averaging raised HardCons from 81.7 to 83.8
+without a significant change in F1, with a significant gain for every
+seed, whereas the consistency loss brought no reliable improvement and
+instead tended to increase NEG predictions. Most of the remaining
+errors and inconsistencies arise not from the direction of entailment,
+as swaps between forward and backward entailment affect only about 1\%
+of those instances, but from deciding whether any entailment holds at
+all. These NEG errors do not stem from low surface overlap; many
+involve lexical paraphrases that the model fails to recognize, and they
+recur across seeds. Future work should therefore focus on the NEG
+decision itself rather than on enforcing consistency, for example by
+drawing on paraphrase resources or external lexical knowledge, and on
+testing our hypothesis that the consistency loss favors NEG because NEG
+instances lack a reversed counterpart in training.
+% =====================================================================
+\section*{Limitations}
+Because the official test labels are not yet available, we used the
+development set as our test set, and we addressed only the English
+track, so our results may not carry over to the official test set or to
+the other language tracks. Our conclusions about the consistency loss
+rest on three seeds and on a single validation fold that barely
+distinguished the candidate values of $\lambda$, so whether the loss
+offers any reliable benefit should be confirmed with more seeds and
+validation folds. Finally, in the current data an instance has a
+reversed counterpart if and only if its label is not NEG, but this need
+not hold for the official test set; our systems do not use this
+structure, but our oracle analysis and our division of errors into
+NEG-boundary and other errors rely on it.
+
+\section*{Acknowledgments}
+We thank Jim Martin and the teaching assistants for guidance in CSCI 5832.
+
+\paragraph{Use of AI assistants.}
+We used AI assistants in the following ways. The training, evaluation,
+and analysis code was written with Claude Code and reviewed by the
+authors, and our metric implementation was tested against the official
+scorer. The error categories in Section~\ref{sec:analysis} were first
+assigned by an LLM and then reviewed by one of the authors (Kunha Kim),
+who changed one of the 50 tags. We used Claude to plan and check our
+analyses and to review drafts of this paper: the authors wrote the first draft, and Claude suggested revisions to
+its grammar, wording, and structure, which the authors reviewed and edited. All numbers were produced by our code and verified against its outputs.
+
+\bibliography{references}
+
+% =====================================================================
+\clearpage
+\onecolumn
+\appendix
+
+\section{Additional Tables and Figures}
+\label{app:data}\label{app:results}\label{app:analysis}
+
+\begin{table}[!htbp]
+  \centering\small
+  \begin{adjustbox}{max width=\textwidth}
+    \input{tables/pairing_check.tex}
+  \end{adjustbox}
+  \caption{Label counts and pairing structure of each split. In every
+  split, an instance has a reversed counterpart if and only if its label
+  is not NEG.}
+\end{table}
+
+\begin{table}[!htbp]
+  \centering\small
+  \begin{adjustbox}{max width=\textwidth}
+    \input{tables/lexical_by_label.tex}
+  \end{adjustbox}
+  \caption{Surface statistics by gold label and split: mean Jaccard
+  similarity of the two token sets, mean length difference in tokens
+  (text1 minus text2), and the share of instances in which one phrase
+  contains all tokens of the other.}
+\end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figs/fig_subset_flags.pdf}
+    \caption{Share of instances, by gold label, in which every token of
+    text2 appears in text1, and vice versa.}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figs/fig_len_diff.pdf}
+    \caption{Distribution of the length difference in tokens (text1
+    minus text2) by gold label.}
+  \end{minipage}
+\end{figure}
+
+\begin{table}[!htbp]
+  \centering\small
+  \begin{adjustbox}{max width=\textwidth}
+    \input{tables/lambda_sweep_summary.tex}
+  \end{adjustbox}
+  \caption{Results for every value of $\lambda$ on the validation fold
+  and the development set, with standard and symmetric inference (mean
+  $\pm$ standard deviation over three seeds). $\lambda = 0$ corresponds to
+  B2, and $\lambda = 1$ was selected on the validation fold.}
+\end{table}
+
+\begin{table}[!htbp]
+  \centering\small
+  \input{tables/b1_coefficients.tex}
+  \caption{Coefficients of the lexical baseline (B1) for each feature and
+  label.}
+\end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{figs/fig_lambda_tradeoff.pdf}
+  \caption{Development-set scores as a function of $\lambda$, with
+  standard and symmetric inference, averaged over three seeds.}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.7\textwidth]{figs/fig_confusion.pdf}
+  \caption{Confusion matrices on the development set for B2 (left) and
+  B2 + sym (right), summed over three seeds; rows are gold labels and
+  columns are predictions. The diagonals are nearly identical.}
+  \label{fig:confusion}
+\end{figure}
+
+\begin{table}[!htbp]
+  \centering\small
+  \begin{adjustbox}{max width=\textwidth}
+    \input{tables/neg_structure.tex}
+  \end{adjustbox}
+  \caption{Share of errors that are NEG-boundary errors, i.e., NEG
+  predicted for a paired instance or a non-NEG label predicted for an
+  unpaired one, for each system on the development set.}
+  \label{tab:negstruct}
+\end{table}
+
+\begin{table}[!htbp]
+  \centering\small
+  \input{tables/direction_confusion.tex}
+  \caption{Confusions among EQ, FWD, and BWD on the development set,
+  summed over three seeds. Swaps between FWD and BWD occur 10 to 12 times
+  among 1,140 FWD and BWD instances.}
+  \label{tab:dirconf}
+\end{table}
+
+\begin{table}[!htbp]
+  \centering\small
+  \input{tables/sym_flips_by_twin.tex}
+  \caption{Predictions changed by symmetric averaging on B2, summed over
+  three seeds, grouped by the standard prediction for the reversed
+  instance (non-NEG, NEG, or no reversed instance) and by whether the
+  change fixes an error, introduces one, or replaces one wrong label with
+  another.}
+  \label{tab:flips}
+\end{table}
+
+\begin{table}[!htbp]
+  \centering\small
+  \input{tables/neg_by_lambda_per_seed.tex}
+  \caption{Number of NEG predictions on the development set for each
+  $\lambda$ and seed under standard inference, with the change relative to
+  $\lambda = 0$ under the same seed. The development set contains 106
+  gold NEG instances.}
+  \label{tab:negbylambda}
+\end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.6\textwidth]{figs/fig_jaccard_quartile_appendix.pdf}
+  \caption{Accuracy on the development set by quartile of the Jaccard
+  similarity between the two phrases. The accuracy of B1 rises steeply
+  with overlap, whereas that of B2 stays nearly flat.}
+  \label{fig:jaccard}
+\end{figure}
+
+\begin{table}[!htbp]
+  \centering\small
+  \begin{adjustbox}{max width=\textwidth}
+    \input{tables/eq_neg_features.tex}
+  \end{adjustbox}
+  \caption{Surface features of EQ instances predicted as NEG and of EQ
+  instances predicted correctly, summed over three seeds, for B2, B2 +
+  sym, and JS + sym. Errors overlap more than correct predictions but never
+  show token containment.}
+  \label{tab:eqneg}
+\end{table}
+
+\begin{table}[!htbp]
+  \centering\small
+  \input{tables/seed_agreement_by_error_type.tex}
+  \caption{Development instances that B2 gets wrong under at least one
+  seed, by error type and by the number of seeds (one to three) under
+  which they are wrong. An instance whose wrong predictions differ in type
+  across seeds is counted as mixed.}
+  \label{tab:seedagree}
+\end{table}
+
+\end{document}
