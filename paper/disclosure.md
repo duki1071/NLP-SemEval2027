@@ -33,4 +33,7 @@ described below, which used the category definitions in `results/analysis/error_
   was written by a team member; Claude Code made two small changes to it (importing the shared metric code, and
   logging the selected epoch's validation metrics, runtime and environment in `run_summary.json`).
   Metric code is checked against the official scorer by the test suite.
-- **Error categories.** Error categories were tagged by an LLM (Claude) and reviewed by one of the authors (Kunha Kim).
+- **Error categories.** The 50 sampled dev errors (`results/analysis/error_sample.csv`) were tagged by an LLM
+  (Claude) using the category definitions above (`category_b`), and then reviewed by the author (`category_a`,
+  the final tag used for all counts). The review changed 1 of 50 tags (`results/analysis/error_review_changes.csv`).
+  The two tag columns are not independent annotations, so no inter-annotator agreement is reported.
