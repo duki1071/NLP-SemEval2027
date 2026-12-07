@@ -1,51 +1,51 @@
 instance_id,text1,text2,gold,pred_b2,pred_best,category_a,category_b
-dico_phrasis_0000953__en-en__original,gay marriage,same-sex marriage,EQUIVALENCE,BACKWARD_ENTAILMENT,EQUIVALENCE,,
-dico_phrasis_0002069__en-en__original,A family,A naked little girl,NEGATIVE_OTHER,BACKWARD_ENTAILMENT,NEGATIVE_OTHER,,
-dico_phrasis_0000024__en-en__original,destroy,in destroying,BACKWARD_ENTAILMENT,EQUIVALENCE,EQUIVALENCE,,
-dico_phrasis_0000895__en-en__flipped,of Texas fertiliser plant blast,in Texas fertilizer plant blast,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0000452__en-en__flipped,A small orange and white dog,A brownish and white dog,FORWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0003241__en-en__original,one,as one,NEGATIVE_OTHER,BACKWARD_ENTAILMENT,BACKWARD_ENTAILMENT,,
-dico_phrasis_0001174__en-en__flipped,of wooden debris,of used wooden building materials,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0000190__en-en__flipped,The brownish and white dogs,The tan and white dog,FORWARD_ENTAILMENT,EQUIVALENCE,EQUIVALENCE,,
-dico_phrasis_0002152__en-en__original,Afghans,Afghan District Governor,NEGATIVE_OTHER,BACKWARD_ENTAILMENT,BACKWARD_ENTAILMENT,,
-dico_phrasis_0001456__en-en__original,is skijoring,is playing,FORWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0000345__en-en__flipped,after Zimmerman,George Zimmerman,FORWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0002938__en-en__original,in home museum,at his home,NEGATIVE_OTHER,FORWARD_ENTAILMENT,NEGATIVE_OTHER,,
-dico_phrasis_0000190__en-en__original,The tan and white dog,The brownish and white dogs,BACKWARD_ENTAILMENT,EQUIVALENCE,EQUIVALENCE,,
-dico_phrasis_0002436__en-en__original,over child,over daughter,NEGATIVE_OTHER,BACKWARD_ENTAILMENT,BACKWARD_ENTAILMENT,,
-dico_phrasis_0000811__en-en__original,at a shoreline,on a beach,EQUIVALENCE,NEGATIVE_OTHER,EQUIVALENCE,,
-dico_phrasis_0000499__en-en__original,inside and black and white furry enclosure,"inside a cow-schemed , fur-covered dome",BACKWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0002056__en-en__original,white water rafting,down the rapids,NEGATIVE_OTHER,EQUIVALENCE,NEGATIVE_OTHER,,
-dico_phrasis_0000018__en-en__flipped,of all Rage rallies,march of anger,FORWARD_ENTAILMENT,NEGATIVE_OTHER,EQUIVALENCE,,
-dico_phrasis_0002487__en-en__original,Southern Italy Coach Crash,in Italy coach crash,NEGATIVE_OTHER,FORWARD_ENTAILMENT,FORWARD_ENTAILMENT,,
-dico_phrasis_0002925__en-en__original,with network-sharing deal,"network-sharing , spectrum deal",NEGATIVE_OTHER,BACKWARD_ENTAILMENT,BACKWARD_ENTAILMENT,,
-dico_phrasis_0001080__en-en__original,weapons that use toxic chemicals,'s chemical weapons,EQUIVALENCE,FORWARD_ENTAILMENT,FORWARD_ENTAILMENT,,
-dico_phrasis_0000729__en-en__original,An adult female,A woman,EQUIVALENCE,FORWARD_ENTAILMENT,EQUIVALENCE,,
-dico_phrasis_0002314__en-en__original,with a dining room,with large sofas and a dining table,NEGATIVE_OTHER,BACKWARD_ENTAILMENT,NEGATIVE_OTHER,,
-dico_phrasis_0000950__en-en__flipped,to set out,to announce,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0000817__en-en__original,on a rocky seashore,on rocks next to water,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0000198__en-en__original,a candy bar,a chocolate bar,BACKWARD_ENTAILMENT,NEGATIVE_OTHER,BACKWARD_ENTAILMENT,,
-dico_phrasis_0000221__en-en__original,in a yard,in a grassy green field,BACKWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0001174__en-en__original,of used wooden building materials,of wooden debris,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0002898__en-en__original,may be trapped,trapped,NEGATIVE_OTHER,EQUIVALENCE,FORWARD_ENTAILMENT,,
-dico_phrasis_0000432__en-en__flipped,with a black top and a necklace,with a big necklace,FORWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0001103__en-en__original,A orange and white cat,A ginger and white cat,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0000375__en-en__flipped,to deliver statement,to speak,FORWARD_ENTAILMENT,EQUIVALENCE,EQUIVALENCE,,
-dico_phrasis_0000641__en-en__flipped,In Bhutto Death,over Bhutto murder,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0000953__en-en__flipped,same-sex marriage,gay marriage,EQUIVALENCE,BACKWARD_ENTAILMENT,EQUIVALENCE,,
-dico_phrasis_0001794__en-en__flipped,a sheep,at barn animals,BACKWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0000499__en-en__flipped,"inside a cow-schemed , fur-covered dome",inside and black and white furry enclosure,FORWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0001069__en-en__original,for asylum,for granting asylum,EQUIVALENCE,BACKWARD_ENTAILMENT,BACKWARD_ENTAILMENT,,
-dico_phrasis_0001456__en-en__flipped,is playing,is skijoring,BACKWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0000141__en-en__original,at a pool,in front of a pool,BACKWARD_ENTAILMENT,NEGATIVE_OTHER,BACKWARD_ENTAILMENT,,
-dico_phrasis_0000616__en-en__flipped,The wall-mounted flat-screen TV,of a television screen,FORWARD_ENTAILMENT,EQUIVALENCE,NEGATIVE_OTHER,,
-dico_phrasis_0003044__en-en__original,stand,are posing,NEGATIVE_OTHER,EQUIVALENCE,NEGATIVE_OTHER,,
-dico_phrasis_0001136__en-en__original,along a city path,on the street,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0000497__en-en__flipped,of some runway,from the airport,FORWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0000936__en-en__original,fresh election for president,fresh presidential election,EQUIVALENCE,FORWARD_ENTAILMENT,FORWARD_ENTAILMENT,,
-dico_phrasis_0001926__en-en__flipped,game,a video game,BACKWARD_ENTAILMENT,EQUIVALENCE,BACKWARD_ENTAILMENT,,
-dico_phrasis_0000059__en-en__flipped,for costa concordia shipwreck disaster,over Costa Concordia disaster,FORWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0001562__en-en__flipped,from Japan tunnel,in collapsed Japan tunnel,BACKWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0001136__en-en__flipped,on the street,along a city path,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0000711__en-en__original,to pay off,of bribing,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,,
-dico_phrasis_0000943__en-en__flipped,to slide up,zipping up,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,,
+dico_phrasis_0000953__en-en__original,gay marriage,same-sex marriage,EQUIVALENCE,BACKWARD_ENTAILMENT,EQUIVALENCE,lexical paraphrase,lexical paraphrase
+dico_phrasis_0002069__en-en__original,A family,A naked little girl,NEGATIVE_OTHER,BACKWARD_ENTAILMENT,NEGATIVE_OTHER,NEG/entailment boundary,NEG/entailment boundary
+dico_phrasis_0000024__en-en__original,destroy,in destroying,BACKWARD_ENTAILMENT,EQUIVALENCE,EQUIVALENCE,function-word/preposition convention,function-word/preposition convention
+dico_phrasis_0000895__en-en__flipped,of Texas fertiliser plant blast,in Texas fertilizer plant blast,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,function-word/preposition convention,function-word/preposition convention
+dico_phrasis_0000452__en-en__flipped,A small orange and white dog,A brownish and white dog,FORWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,lexical paraphrase,lexical paraphrase
+dico_phrasis_0003241__en-en__original,one,as one,NEGATIVE_OTHER,BACKWARD_ENTAILMENT,BACKWARD_ENTAILMENT,function-word/preposition convention,function-word/preposition convention
+dico_phrasis_0001174__en-en__flipped,of wooden debris,of used wooden building materials,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,lexical paraphrase,lexical paraphrase
+dico_phrasis_0000190__en-en__flipped,The brownish and white dogs,The tan and white dog,FORWARD_ENTAILMENT,EQUIVALENCE,EQUIVALENCE,morphology/tense,morphology/tense
+dico_phrasis_0002152__en-en__original,Afghans,Afghan District Governor,NEGATIVE_OTHER,BACKWARD_ENTAILMENT,BACKWARD_ENTAILMENT,NEG/entailment boundary,NEG/entailment boundary
+dico_phrasis_0001456__en-en__original,is skijoring,is playing,FORWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,world knowledge,world knowledge
+dico_phrasis_0000345__en-en__flipped,after Zimmerman,George Zimmerman,FORWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,function-word/preposition convention,function-word/preposition convention
+dico_phrasis_0002938__en-en__original,in home museum,at his home,NEGATIVE_OTHER,FORWARD_ENTAILMENT,NEGATIVE_OTHER,NEG/entailment boundary,NEG/entailment boundary
+dico_phrasis_0000190__en-en__original,The tan and white dog,The brownish and white dogs,BACKWARD_ENTAILMENT,EQUIVALENCE,EQUIVALENCE,morphology/tense,morphology/tense
+dico_phrasis_0002436__en-en__original,over child,over daughter,NEGATIVE_OTHER,BACKWARD_ENTAILMENT,BACKWARD_ENTAILMENT,suspected annotation noise,suspected annotation noise
+dico_phrasis_0000811__en-en__original,at a shoreline,on a beach,EQUIVALENCE,NEGATIVE_OTHER,EQUIVALENCE,lexical paraphrase,lexical paraphrase
+dico_phrasis_0000499__en-en__original,inside and black and white furry enclosure,"inside a cow-schemed , fur-covered dome",BACKWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,world knowledge,world knowledge
+dico_phrasis_0002056__en-en__original,white water rafting,down the rapids,NEGATIVE_OTHER,EQUIVALENCE,NEGATIVE_OTHER,NEG/entailment boundary,NEG/entailment boundary
+dico_phrasis_0000018__en-en__flipped,of all Rage rallies,march of anger,FORWARD_ENTAILMENT,NEGATIVE_OTHER,EQUIVALENCE,lexical paraphrase,lexical paraphrase
+dico_phrasis_0002487__en-en__original,Southern Italy Coach Crash,in Italy coach crash,NEGATIVE_OTHER,FORWARD_ENTAILMENT,FORWARD_ENTAILMENT,suspected annotation noise,suspected annotation noise
+dico_phrasis_0002925__en-en__original,with network-sharing deal,"network-sharing , spectrum deal",NEGATIVE_OTHER,BACKWARD_ENTAILMENT,BACKWARD_ENTAILMENT,NEG/entailment boundary,NEG/entailment boundary
+dico_phrasis_0001080__en-en__original,weapons that use toxic chemicals,'s chemical weapons,EQUIVALENCE,FORWARD_ENTAILMENT,FORWARD_ENTAILMENT,lexical paraphrase,lexical paraphrase
+dico_phrasis_0000729__en-en__original,An adult female,A woman,EQUIVALENCE,FORWARD_ENTAILMENT,EQUIVALENCE,lexical paraphrase,lexical paraphrase
+dico_phrasis_0002314__en-en__original,with a dining room,with large sofas and a dining table,NEGATIVE_OTHER,BACKWARD_ENTAILMENT,NEGATIVE_OTHER,NEG/entailment boundary,NEG/entailment boundary
+dico_phrasis_0000950__en-en__flipped,to set out,to announce,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,lexical paraphrase,lexical paraphrase
+dico_phrasis_0000817__en-en__original,on a rocky seashore,on rocks next to water,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,lexical paraphrase,lexical paraphrase
+dico_phrasis_0000198__en-en__original,a candy bar,a chocolate bar,BACKWARD_ENTAILMENT,NEGATIVE_OTHER,BACKWARD_ENTAILMENT,world knowledge,world knowledge
+dico_phrasis_0000221__en-en__original,in a yard,in a grassy green field,BACKWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,suspected annotation noise,suspected annotation noise
+dico_phrasis_0001174__en-en__original,of used wooden building materials,of wooden debris,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,lexical paraphrase,lexical paraphrase
+dico_phrasis_0002898__en-en__original,may be trapped,trapped,NEGATIVE_OTHER,EQUIVALENCE,FORWARD_ENTAILMENT,other,other
+dico_phrasis_0000432__en-en__flipped,with a black top and a necklace,with a big necklace,FORWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,suspected annotation noise,suspected annotation noise
+dico_phrasis_0001103__en-en__original,A orange and white cat,A ginger and white cat,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,lexical paraphrase,lexical paraphrase
+dico_phrasis_0000375__en-en__flipped,to deliver statement,to speak,FORWARD_ENTAILMENT,EQUIVALENCE,EQUIVALENCE,world knowledge,world knowledge
+dico_phrasis_0000641__en-en__flipped,In Bhutto Death,over Bhutto murder,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,lexical paraphrase,suspected annotation noise
+dico_phrasis_0000953__en-en__flipped,same-sex marriage,gay marriage,EQUIVALENCE,BACKWARD_ENTAILMENT,EQUIVALENCE,lexical paraphrase,lexical paraphrase
+dico_phrasis_0001794__en-en__flipped,a sheep,at barn animals,BACKWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,suspected annotation noise,suspected annotation noise
+dico_phrasis_0000499__en-en__flipped,"inside a cow-schemed , fur-covered dome",inside and black and white furry enclosure,FORWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,world knowledge,world knowledge
+dico_phrasis_0001069__en-en__original,for asylum,for granting asylum,EQUIVALENCE,BACKWARD_ENTAILMENT,BACKWARD_ENTAILMENT,modifier/specificity,modifier/specificity
+dico_phrasis_0001456__en-en__flipped,is playing,is skijoring,BACKWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,world knowledge,world knowledge
+dico_phrasis_0000141__en-en__original,at a pool,in front of a pool,BACKWARD_ENTAILMENT,NEGATIVE_OTHER,BACKWARD_ENTAILMENT,function-word/preposition convention,function-word/preposition convention
+dico_phrasis_0000616__en-en__flipped,The wall-mounted flat-screen TV,of a television screen,FORWARD_ENTAILMENT,EQUIVALENCE,NEGATIVE_OTHER,modifier/specificity,modifier/specificity
+dico_phrasis_0003044__en-en__original,stand,are posing,NEGATIVE_OTHER,EQUIVALENCE,NEGATIVE_OTHER,NEG/entailment boundary,NEG/entailment boundary
+dico_phrasis_0001136__en-en__original,along a city path,on the street,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,lexical paraphrase,lexical paraphrase
+dico_phrasis_0000497__en-en__flipped,of some runway,from the airport,FORWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,world knowledge,world knowledge
+dico_phrasis_0000936__en-en__original,fresh election for president,fresh presidential election,EQUIVALENCE,FORWARD_ENTAILMENT,FORWARD_ENTAILMENT,lexical paraphrase,lexical paraphrase
+dico_phrasis_0001926__en-en__flipped,game,a video game,BACKWARD_ENTAILMENT,EQUIVALENCE,BACKWARD_ENTAILMENT,modifier/specificity,modifier/specificity
+dico_phrasis_0000059__en-en__flipped,for costa concordia shipwreck disaster,over Costa Concordia disaster,FORWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,function-word/preposition convention,function-word/preposition convention
+dico_phrasis_0001562__en-en__flipped,from Japan tunnel,in collapsed Japan tunnel,BACKWARD_ENTAILMENT,NEGATIVE_OTHER,NEGATIVE_OTHER,function-word/preposition convention,function-word/preposition convention
+dico_phrasis_0001136__en-en__flipped,on the street,along a city path,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,lexical paraphrase,lexical paraphrase
+dico_phrasis_0000711__en-en__original,to pay off,of bribing,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,lexical paraphrase,lexical paraphrase
+dico_phrasis_0000943__en-en__flipped,to slide up,zipping up,EQUIVALENCE,NEGATIVE_OTHER,NEGATIVE_OTHER,lexical paraphrase,lexical paraphrase

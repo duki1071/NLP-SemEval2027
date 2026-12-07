@@ -58,27 +58,50 @@ def test_unresampled_metrics_equal_dico_metrics():
         assert got[k][0] == pytest.approx(want[k], abs=1e-12)
 
 
-def _sample(a, b):
-    return pd.DataFrame({"gold": ["EQUIVALENCE"] * 4, "pred_best": ["EQUIVALENCE", "NEGATIVE_OTHER"] * 2,
-                         "category_a": a, "category_b": b})
+def _sample(final, llm):
+    """category_a = author-reviewed final tag, category_b = LLM's initial tag."""
+    return pd.DataFrame({"instance_id": [f"i{k}" for k in range(4)], "text1": ["x"] * 4, "text2": ["y"] * 4,
+                         "gold": ["EQUIVALENCE"] * 4, "pred_b2": ["NEGATIVE_OTHER"] * 4,
+                         "pred_best": ["EQUIVALENCE", "NEGATIVE_OTHER"] * 2, "category_a": final, "category_b": llm})
 
 
-def test_tagging_summary_waits_for_both_annotators():
+def test_tagging_summary_waits_until_every_row_is_tagged():
     cats = list(ERROR_CATEGORIES)
-    assert tagging_summary(_sample(cats[:4], ["", cats[1], cats[2], cats[3]])) is None
+    assert tagging_summary(_sample(["", cats[1], cats[2], cats[3]], cats[:4])) is None
 
 
-def test_tagging_summary_kappa_and_counts():
+def test_tagging_summary_uses_reviewed_tag_and_lists_changes():
     cats = list(ERROR_CATEGORIES)
     s = tagging_summary(_sample([cats[0], cats[0], cats[1], cats[2]], [cats[0], cats[1], cats[1], cats[2]]))
-    assert s["agreement"] == 0.75 and -1 <= s["kappa"] <= 1 and s["fixed_by_best"] == 2
+    assert "kappa" not in s and s["fixed_by_best"] == 2
     pc = s["per_category"].set_index("category")
-    assert pc.loc[cats[0], "n_a"] == 2 and pc.loc[cats[0], "n_agreed"] == 1 and pc.loc[cats[0], "fixed_by_best_a"] == 1
+    assert pc.loc[cats[0], "n"] == 2 and pc.loc[cats[0], "fixed_by_best"] == 1 and pc.loc[cats[0], "n_llm_initial"] == 1
+    assert pc["n"].sum() == 4 and pc["n_llm_initial"].sum() == 4
+    assert s["n_changed_in_review"] == 1
+    assert s["changed"].iloc[0][["instance_id", "llm_tag", "final_tag"]].tolist() == ["i1", cats[1], cats[0]]
 
 
 def test_tagging_summary_rejects_unknown_category():
+    cats = list(ERROR_CATEGORIES)
     with pytest.raises(ValueError):
-        tagging_summary(_sample(["typo"] * 4, list(ERROR_CATEGORIES)[:4]))
+        tagging_summary(_sample(["typo"] * 4, cats[:4]))
+    with pytest.raises(ValueError):
+        tagging_summary(_sample(cats[:4], ["typo"] * 4))
+
+
+def test_code_categories_match_author_guideline():
+    from src.analyze import categories_in_md
+    md = ROOT / "results/analysis/error_categories.md"
+    if not md.exists():
+        pytest.skip("error_categories.md not present")
+    assert categories_in_md(md) == list(ERROR_CATEGORIES)  # same names, same tie-break order
+
+
+@pytest.mark.skipif(not (ROOT / "results/analysis/error_sample.csv").exists(), reason="error sample not present")
+def test_committed_error_sample_is_fully_tagged_with_allowed_categories():
+    s = pd.read_csv(ROOT / "results/analysis/error_sample.csv", keep_default_na=False)
+    assert len(s) == 50 and s["category_a"].isin(list(ERROR_CATEGORIES)).all()
+    assert s["category_b"].isin(list(ERROR_CATEGORIES)).all()
 
 
 @pytest.mark.skipif(not (ROOT / "results/runs/js_l0_f0_s13").is_dir(), reason="grid runs not present")
@@ -164,3 +187,18 @@ def test_r6b_against_official_scores():
     n_diff = sum(int((pd.read_csv(runs / f"js_l0_f0_s{s}" / "dev_probs_full.csv").eval("pred_std != pred_sym")).sum())
                  for s in (13, 42, 2027))
     assert len(flips) == n_diff
+
+
+@pytest.mark.skipif(not (ROOT / "results/runs/js_l1_f0_s13").is_dir(), reason="grid runs not present")
+def test_neg_by_lambda_per_seed_matches_aggregate():
+    from src.analyze import load_reference, load_std_by_lambda, neg_by_lambda, neg_by_lambda_per_seed
+    ref = load_reference(ROOT / "SemEval-2027-Task-2-DiCo-NLI/final_data/dev/dico_nli_dev_track1_reference.csv")
+    by_lam = load_std_by_lambda(ROOT / "results/runs", ref)
+    agg = neg_by_lambda(by_lam, ref).set_index("lambda")
+    per = neg_by_lambda_per_seed(by_lam, ref)
+    assert len(per) == 9 and set(per["seed"]) == {13, 42, 2027}
+    for lam, g in per.groupby("lambda"):
+        # per-seed changes sum to the aggregate change (summed over seeds) vs lambda = 0
+        assert g["net_change_NEG"].sum() == agg.loc[lam, "pred_NEG"] - agg.loc["0", "pred_NEG"]
+        assert g["net_change_NEG"].sum() == agg.loc[lam, "added_NEG"] - agg.loc[lam, "removed_NEG"]
+        assert g["change_NEG_on_paired"].sum() == agg.loc[lam, "NEG_on_paired"] - agg.loc["0", "NEG_on_paired"]
