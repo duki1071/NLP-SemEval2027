@@ -15,7 +15,9 @@ Items:
  4. accuracy by Jaccard-overlap quartile (value-quantile bins on dev)
  5. lambda trade-off figure (dev, mean +/- 1 SD over seeds; from results/lambda_sweep_summary.csv)
  6. error_sample.csv: 50 random B2 std seed-13 dev errors (sample seed 42) for manual tagging;
-    once both category columns are filled: Cohen's kappa, per-category counts, how many JS + sym fixes
+    tags are LLM-tagged (category_b) and author-reviewed (category_a = final tag): per-category counts of the
+    final tag, how many JS + sym fixes, and which rows the review changed (no kappa: not independent annotations).
+    Allowed categories = ERROR_CATEGORIES, which must match the author-maintained error_categories.md
  7. paired bootstrap (items for F1, reversible pairs for SoftCons/HardCons), per seed:
     B2 + sym vs B2 std, and JS + sym vs B2 + sym; 95% percentile CIs
 """
@@ -24,13 +26,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import warnings
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
-from sklearn.metrics import cohen_kappa_score
 
 from src.data_audit import lexical_features
 from src.metrics import ID2LABEL, LABEL2ID, LABELS, PERM_IDX, dico_metrics
@@ -64,16 +66,23 @@ DIVERGING = LinearSegmentedColormap.from_list("blue_gray_red", ["#1757ac", "#efe
 PAIR_CATEGORIES = ["NEG-NEG", "NEG + non-NEG", "same direction (FWD-FWD, BWD-BWD)", "EQ + FWD/BWD"]
 CONTRASTS = [("b2_sym", "b2_std"), ("js_sym", "b2_sym")]  # (A, B): difference A - B
 BOOT_METRICS = ("weighted_f1", "soft_cons", "hard_cons")
+# Order = tie-break order of the author-maintained results/analysis/error_categories.md (checked at run time,
+# never written by code). Descriptions are copied verbatim from that file.
 ERROR_CATEGORIES = {
-    "NEG/entailment boundary": "gold and prediction disagree on whether any entailment holds (NEG vs EQ/FWD/BWD); "
-                               "the phrases are related, but too loosely or too strongly to count.",
-    "lexical paraphrase": 'the label hinges on recognizing synonyms or rewordings (e.g. "image" / "photo").',
-    "world knowledge": 'the label needs facts not stated in the text (e.g. "Pakistan jailbreak" / "Taliban prison break").',
+    "suspected annotation noise": "the gold label itself looks wrong or arbitrary.",
     "quantities/numbers": "the error involves numbers, quantifiers, units or currency.",
+    "world knowledge": "the label needs facts not stated in the text, including taxonomic and part-whole relations "
+                       '(e.g. "Pakistan jailbreak" / "Taliban prison break", "a chocolate bar" / "a candy bar", '
+                       '"runway" / "airport").',
     "function-word/preposition convention": "the difference is in prepositions, articles or other function words, and "
                                             'the label follows an annotation convention (e.g. "in hospital" / "inside a hospital facility").',
-    "suspected annotation noise": "the gold label itself looks wrong or arbitrary.",
+    "modifier/specificity": "one side adds or drops a content modifier that makes it more specific, and the error "
+                            'misses that direction (e.g. "game" / "a video game").',
+    "lexical paraphrase": 'the label hinges on recognizing synonyms or rewordings (e.g. "image" / "photo").',
     "morphology/tense": 'the difference is inflection, tense, aspect or number (e.g. "are playing" / "plays").',
+    "NEG/entailment boundary": "gold and prediction disagree on whether any entailment holds, the phrases are related "
+                               "but too loosely or too strongly to count, and no category above explains the error.",
+    "other": 'none of the above (say why in a note, e.g. modality "may be trapped" / "trapped").',
 }
 
 
@@ -468,12 +477,16 @@ def build_error_sample(ref, preds, n: int = 50, seed: int = 42) -> pd.DataFrame:
                          "category_a": "", "category_b": ""}).reset_index(drop=True)
 
 
-def write_error_categories(out: Path) -> None:
-    lines = ["# Error categories for error_sample.csv", "",
-             "Tag each row with exactly one category per annotator (`category_a`, `category_b`), "
-             "using the names below verbatim. Tag independently, then run `python -m src.analyze`.", ""]
-    lines += [f"- `{name}`: {desc}" for name, desc in ERROR_CATEGORIES.items()]
-    (out / "error_categories.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+def categories_in_md(path: Path) -> list[str]:
+    """Category names, in order, from the hand-written guideline (lines starting with - `name`:)."""
+    return re.findall(r"^- `([^`]+)`:", path.read_text(encoding="utf-8"), flags=re.MULTILINE)
+
+
+def check_error_categories(out: Path) -> None:
+    """error_categories.md is author-maintained (never written by code); it must list ERROR_CATEGORIES in order."""
+    path = out / "error_categories.md"
+    if path.exists() and categories_in_md(path) != list(ERROR_CATEGORIES):
+        raise ValueError(f"{path} lists {categories_in_md(path)}, but src/analyze.py has {list(ERROR_CATEGORIES)}")
 
 
 def ensure_error_sample(ref, preds, out: Path, force: bool = False) -> pd.DataFrame:
@@ -489,37 +502,57 @@ def ensure_error_sample(ref, preds, out: Path, force: bool = False) -> pd.DataFr
     return fresh
 
 
+TAGGING_PROTOCOL = "LLM-tagged, author-reviewed"
+TAGGING_NOTE = ("category_b = initial tag by an LLM (Claude); category_a = the author's review of it, used as the "
+                "final tag. The two columns are not independent annotations, so no inter-annotator agreement "
+                "(kappa) is reported.")
+
+
 def tagging_summary(sample: pd.DataFrame) -> dict | None:
-    """Kappa and per-category counts once both annotators tagged every row; None if not finished."""
-    a = sample["category_a"].astype(str).str.strip()
-    b = sample["category_b"].astype(str).str.strip()
-    if not ((a != "").all() and (b != "").all()):
+    """Per-category counts of the final tag (category_a) and review changes; None until every row is tagged.
+
+    Raises ValueError if any tag is not in ERROR_CATEGORIES.
+    """
+    final = sample["category_a"].astype(str).str.strip()
+    llm = sample["category_b"].astype(str).str.strip()
+    if not ((final != "").all() and (llm != "").all()):
         return None
-    bad = sorted((set(a) | set(b)) - set(ERROR_CATEGORIES))
-    if bad:
-        raise ValueError(f"unknown categories in error_sample.csv: {bad}; allowed: {list(ERROR_CATEGORIES)}")
+    for col, tags in (("category_a", final), ("category_b", llm)):
+        bad = sorted(set(tags) - set(ERROR_CATEGORIES))
+        if bad:
+            raise ValueError(f"unknown {col} tags in error_sample.csv: {bad}; allowed: {list(ERROR_CATEGORIES)}")
     fixed = (sample["pred_best"] == sample["gold"]).to_numpy()
     rows = []
     for cat in ERROR_CATEGORIES:
-        ia, ib = (a == cat).to_numpy(), (b == cat).to_numpy()
-        rows.append({"category": cat, "n_a": int(ia.sum()), "n_b": int(ib.sum()), "n_agreed": int((ia & ib).sum()),
-                     "fixed_by_best_a": int((ia & fixed).sum()), "fixed_by_best_b": int((ib & fixed).sum())})
-    return {"kappa": float(cohen_kappa_score(a, b)), "agreement": float((a == b).mean()),
-            "n": len(sample), "fixed_by_best": int(fixed.sum()), "per_category": pd.DataFrame(rows)}
+        is_cat = (final == cat).to_numpy()
+        rows.append({"category": cat, "n": int(is_cat.sum()), "pct": 100 * is_cat.mean(),
+                     "fixed_by_best": int((is_cat & fixed).sum()), "n_llm_initial": int((llm == cat).sum())})
+    changed = sample.loc[(final != llm).to_numpy(),
+                         ["instance_id", "text1", "text2", "gold", "pred_b2", "category_b", "category_a"]] \
+        .rename(columns={"category_b": "llm_tag", "category_a": "final_tag"}).reset_index(drop=True)
+    return {"n": len(sample), "fixed_by_best": int(fixed.sum()), "n_changed_in_review": len(changed),
+            "changed": changed, "per_category": pd.DataFrame(rows)}
 
 
 def write_error_analysis(ref, preds, out: Path, force: bool = False) -> dict | None:
-    write_error_categories(out)
+    check_error_categories(out)
     sample = ensure_error_sample(ref, preds, out, force)
     summ = tagging_summary(sample)
     fixed = int((sample["pred_best"] == sample["gold"]).sum())
     status = {"n_sample": len(sample), "fixed_by_best": fixed, "tagged": summ is not None}
     if summ is not None:
         pc = summ["per_category"]
-        pc.to_csv(out / "error_tagging_per_category.csv", index=False)
-        save_table(pc, out / "error_tagging_per_category", col_align="lrrrrr",
-                   col_names=["Category", "A", "B", "both", "fixed (A)", "fixed (B)"])
-        status.update({k: summ[k] for k in ("kappa", "agreement")})
+        total = {"category": "total", "n": int(pc["n"].sum()), "pct": 100.0,
+                 "fixed_by_best": int(pc["fixed_by_best"].sum()), "n_llm_initial": int(pc["n_llm_initial"].sum())}
+        pc = pd.concat([pc, pd.DataFrame([total])], ignore_index=True)
+        save_table(pc, out / "error_tagging_per_category", csv_df=pc.assign(tagging=TAGGING_PROTOCOL).round(2),
+                   formats={"pct": "{:.0f}"}, col_align="lrrrr",
+                   col_names=[f"Category ({TAGGING_PROTOCOL})", "n", "\\%", "fixed by JS + sym", "LLM tag before review"],
+                   escape_headers=False)
+        summ["changed"].to_csv(out / "error_review_changes.csv", index=False)
+        status.update({"tagging": TAGGING_PROTOCOL, "note": TAGGING_NOTE,
+                       "n_changed_in_review": summ["n_changed_in_review"],
+                       "changed_instance_ids": list(summ["changed"]["instance_id"])})
     (out / "error_tagging_summary.json").write_text(json.dumps(status, indent=2) + "\n")
     return status
 
@@ -924,7 +957,8 @@ def main() -> None:
 
     print(f"wrote {len(list(out.iterdir()))} files to {out}/")
     print(f"error_sample.csv: {status['n_sample']} B2-std errors, JS + sym fixes {status['fixed_by_best']}; "
-          + (f"kappa = {status['kappa']:.3f}" if status["tagged"] else "not tagged yet (fill category_a/category_b)"))
+          + (f"{TAGGING_PROTOCOL}; review changed {status['n_changed_in_review']} row(s)" if status["tagged"]
+             else "not tagged yet (fill category_a/category_b)"))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,11 @@
+category,n,pct,fixed_by_best,n_llm_initial,tagging
+suspected annotation noise,5,10.0,0,6,"LLM-tagged, author-reviewed"
+quantities/numbers,0,0.0,0,0,"LLM-tagged, author-reviewed"
+world knowledge,7,14.0,1,7,"LLM-tagged, author-reviewed"
+function-word/preposition convention,7,14.0,1,7,"LLM-tagged, author-reviewed"
+modifier/specificity,3,6.0,1,3,"LLM-tagged, author-reviewed"
+lexical paraphrase,18,36.0,4,17,"LLM-tagged, author-reviewed"
+morphology/tense,2,4.0,0,2,"LLM-tagged, author-reviewed"
+NEG/entailment boundary,7,14.0,5,7,"LLM-tagged, author-reviewed"
+other,1,2.0,0,1,"LLM-tagged, author-reviewed"
+total,50,100.0,12,50,"LLM-tagged, author-reviewed"

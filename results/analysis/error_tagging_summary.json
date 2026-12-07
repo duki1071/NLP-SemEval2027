@@ -1,5 +1,11 @@
 {
   "n_sample": 50,
   "fixed_by_best": 12,
-  "tagged": false
+  "tagged": true,
+  "tagging": "LLM-tagged, author-reviewed",
+  "note": "category_b = initial tag by an LLM (Claude); category_a = the author's review of it, used as the final tag. The two columns are not independent annotations, so no inter-annotator agreement (kappa) is reported.",
+  "n_changed_in_review": 1,
+  "changed_instance_ids": [
+    "dico_phrasis_0000641__en-en__flipped"
+  ]
 }
